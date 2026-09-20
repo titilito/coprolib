@@ -133,11 +133,16 @@ $boot = [
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/water_consumption.css">
+  <!-- Flatpickr (sélecteurs de date) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="css/flatpickr-theme.css">
   <!-- Chart.js + dayjs -->
   <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/utc.js"></script>
   <script>dayjs.extend(dayjs_plugin_utc);</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/fr.js"></script>
 </head>
 <body class="wc-body">
   <?php include('header.php') ?>
@@ -146,8 +151,8 @@ $boot = [
     <div class="wc-header-inner">
       <div class="wc-left">
         <div class="wc-nav">
-            <input id="wcFrom" type="date" class="wc-date"> —
-            <input id="wcTo" type="date" class="wc-date">
+            <input id="wcFrom" type="text" class="wc-date" placeholder="Du" autocomplete="off"> —
+            <input id="wcTo" type="text" class="wc-date" placeholder="Au" autocomplete="off">
         </div>
     </div>
 
@@ -201,6 +206,7 @@ $boot = [
 
       <div class="wc-card chart">
         <canvas id="wcChart" height="120"></canvas>
+        <p class="wc-extra-note" id="wcExtraNote" hidden></p>
       </div>
 
     </section>

@@ -12,10 +12,19 @@ let state = {
   saveTimer: null,
   lastSavedEurPerM3: BOOT?.ui?.eur_per_m3 || 4.2,
   rangeSaveTimer: null,
-  lastSavedRange: BOOT?.ui?.saved_range || null
+  lastSavedRange: BOOT?.ui?.saved_range || null,
+  _extrapolationMethods: new Set()
 };
 
 const METER_MAP = new Map((BOOT.meters||[]).map(m=>[m.meter_id, m]));
+
+// Référence du compteur + sa description (si renseignée), pour l'afficher partout
+// sans avoir à se souvenir de ce que chaque numéro de compteur désigne.
+function meterLabel(mid){
+  const m = METER_MAP.get(mid);
+  const ref = m?.reference || `Compteur ${mid}`;
+  return m?.description ? `${ref} — ${m.description}` : ref;
+}
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -54,6 +63,17 @@ function setupHeader(){
   const toEl   = document.getElementById('wcTo');
   fromEl.value = isoDate(state.range.from);
   toEl.value   = isoDate(state.range.to);
+
+  // Sélecteurs de date modernes (flatpickr) : affichage FR convivial, valeur ISO
+  // conservée pour le reste du code, et bornes croisées pour empêcher une plage invalide.
+  if (window.flatpickr){
+    flatpickr.localize(flatpickr.l10ns.fr);
+    const fpOpts = { dateFormat: 'Y-m-d', altInput: true, altFormat: 'j F Y', allowInput: true };
+    const fpFrom = flatpickr(fromEl, { ...fpOpts, maxDate: toEl.value || null });
+    const fpTo   = flatpickr(toEl,   { ...fpOpts, minDate: fromEl.value || null });
+    fpFrom.set('onChange', (dates)=>{ if (dates[0]) fpTo.set('minDate', dates[0]); });
+    fpTo.set('onChange',   (dates)=>{ if (dates[0]) fpFrom.set('maxDate', dates[0]); });
+  }
 
   fromEl.addEventListener('change', ()=>{ state.range.from = startOfDay(new Date(fromEl.value)); syncSubtitle(); refreshAll(); });
   toEl.addEventListener('change',   ()=>{ state.range.to   = endOfDay(new Date(toEl.value));   syncSubtitle(); refreshAll(); });
@@ -180,18 +200,23 @@ function getSeriesForMeter(mid){
   }
 }
 
-// Agrégation par granularité -> {labels[], values[]}
+// Agrégation par granularité -> {labels[], values[], extrapolated[]}
+// extrapolated[i] = true si la période contient au moins un point estimé (voir
+// getExtrapolatedSeries) : le bucket est alors marqué comme (partiellement) estimé.
 function aggregate(series, opts = {}){
   const map = new Map();
   const counts = new Map();
+  const extraCounts = new Map();
   for (const p of series){
     const k = periodKey(p.date);
     map.set(k, (map.get(k)||0) + p.value);
     counts.set(k, (counts.get(k)||0) + 1);
+    if (p.extrapolated) extraCounts.set(k, (extraCounts.get(k)||0) + 1);
   }
   const entries = Array.from(map.entries()).sort((a,b)=> comparePeriodKey(a[0], b[0]));
   const labels = [];
   const values = [];
+  const extrapolated = [];
   const normalize = !!opts.normalizePartial && !state.cumule && state.granularity === 'month';
   const rangeStart = startOfDay(state.range.from);
   const rangeEnd = endOfDay(state.range.to);
@@ -208,8 +233,9 @@ function aggregate(series, opts = {}){
     }
     labels.push(k);
     values.push(Number(val.toFixed(3)));
+    extrapolated.push((extraCounts.get(k) || 0) > 0);
   }
-  return { labels, values };
+  return { labels, values, extrapolated };
 }
 function aggregateMultiple(mids, opts = {}){
   const all = [];
@@ -252,30 +278,82 @@ function getPeriodBounds(label){
 }
 
 /* ------------ CHART (AXE COMMUN) ------------ */
+const WC_PALETTE = ['#0fb7b7', '#6366f1', '#f97316', '#ec4899', '#22c55e', '#eab308', '#0ea5e9', '#a855f7'];
+function wcColor(i){ return WC_PALETTE[i % WC_PALETTE.length]; }
+function wcRgba(hex, alpha){
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  if (!m) return hex;
+  const [r,g,b] = [1,2,3].map(i=> parseInt(m[i],16));
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// Construit, pour un agrégat {labels,values,extrapolated} déjà aligné sur l'axe X
+// commun, un dataset "réel" (plein) + un dataset "estimé" (pointillé, même couleur,
+// masqué de la légende) qui se raccordent visuellement au point de bascule.
+function splitRealAndEstimate(baseLabel, agg, color){
+  const realData = [];
+  const extraData = [];
+  let lastRealIdx = -1;
+  agg.labels.forEach((l, i) => {
+    if (agg.extrapolated[i]) {
+      realData.push(null);
+      extraData.push(agg.values[i]);
+    } else {
+      realData.push(agg.values[i]);
+      extraData.push(null);
+      lastRealIdx = i;
+    }
+  });
+  const hasExtra = extraData.some(v => v != null);
+  if (hasExtra && lastRealIdx >= 0) extraData[lastRealIdx] = agg.values[lastRealIdx]; // raccorde les deux lignes
+
+  const out = [{
+    label: baseLabel,
+    data: realData,
+    spanGaps: true,
+    tension: .3,
+    fill: !state.cumule,
+    pointRadius: 2,
+    borderColor: color,
+    backgroundColor: color ? wcRgba(color, .12) : undefined
+  }];
+  if (hasExtra){
+    out.push({
+      label: `${baseLabel} (estimé)`,
+      data: extraData,
+      spanGaps: true,
+      tension: .3,
+      fill: false,
+      pointRadius: 2,
+      borderDash: [6, 5],
+      borderColor: color ? wcRgba(color, .55) : 'rgba(148,163,184,.8)',
+      backgroundColor: 'transparent',
+      wcEstimate: true
+    });
+  }
+  return out;
+}
+
 function renderChart(){
   const ctx = document.getElementById('wcChart').getContext('2d');
   const mids = state.metersSelected.length ? state.metersSelected : (BOOT.meters||[]).slice(0,1).map(m=>m.meter_id);
 
   let labels = [];
   let datasets = [];
+  state._extrapolationMethods = new Set();
 
   if (!state.compare) {
-    const agg = aggregateMultiple(mids, { normalizePartial: true });
+    const agg = state.cumule
+      ? aggregateMultiple(mids, { normalizePartial: true })
+      : aggregateChartMultiple(mids, { normalizePartial: true });
     labels = agg.labels;
-    datasets = [{
-      label: `Total sélection ${state.cumule ? '(index)' : '(m³)'}`,
-      data: agg.values,
-      spanGaps: true,
-      tension: .3,
-      fill: !state.cumule,
-      pointRadius: 2
-    }];
+    datasets = splitRealAndEstimate(`Total sélection ${state.cumule ? '(index)' : '(m³)'}`, agg, wcColor(0));
   } else {
-    // 1) Agrège par compteur
+    // 1) Agrège par compteur (série réelle + estimation de fin de période)
     const perMeter = mids.map(mid=>{
-      const agg = aggregate(getSeriesForMeter(mid), { normalizePartial: true });
-      const ref = (BOOT.meters||[]).find(m=>m.meter_id===mid);
-      return { mid, label: (ref?.reference||`Compteur ${mid}`) + (state.cumule?' (index)':' (m³)'), agg };
+      const series = state.cumule ? getSeriesForMeter(mid) : getChartSeriesForMeter(mid);
+      const agg = aggregate(series, { normalizePartial: true });
+      return { mid, label: meterLabel(mid) + (state.cumule?' (index)':' (m³)'), agg };
     });
 
     // 2) Fabrique l’axe X commun (union triée)
@@ -283,17 +361,17 @@ function renderChart(){
     perMeter.forEach(s=> s.agg.labels.forEach(l=> labelsSet.add(l)));
     labels = Array.from(labelsSet).sort(comparePeriodKey);
 
-    // 3) Aligne chaque dataset sur ces labels
-    datasets = perMeter.map(s=>{
-      const map = new Map(s.agg.labels.map((l,i)=>[l, s.agg.values[i]]));
-      return {
-        label: s.label,
-        data: labels.map(l => (map.has(l) ? map.get(l) : null)),
-        spanGaps: true,
-        tension: .3,
-        fill: !state.cumule,
-        pointRadius: 2
+    // 3) Aligne chaque agrégat sur cet axe commun, puis sépare réel/estimé
+    datasets = [];
+    perMeter.forEach((s, i) => {
+      const valMap = new Map(s.agg.labels.map((l,j)=>[l, s.agg.values[j]]));
+      const exMap  = new Map(s.agg.labels.map((l,j)=>[l, s.agg.extrapolated[j]]));
+      const aligned = {
+        labels,
+        values: labels.map(l => valMap.has(l) ? valMap.get(l) : null),
+        extrapolated: labels.map(l => !!exMap.get(l))
       };
+      datasets.push(...splitRealAndEstimate(s.label, aligned, wcColor(i)));
     });
   }
 
@@ -309,7 +387,25 @@ function renderChart(){
         y: { beginAtZero: true, title:{ display:true, text: state.cumule?'Index (m³)':'Consommation (m³)' } }
       },
       plugins:{
-        legend:{ position:'top' },
+        legend:{
+          position:'top',
+          labels:{ filter: (item) => !item.text.endsWith('(estimé)') }, // une seule ligne par compteur dans la légende
+          // Masquer/afficher un compteur doit aussi masquer/afficher son segment en pointillé (estimation) associé
+          onClick: (e, legendItem, legend) => {
+            const ci = legend.chart;
+            const index = legendItem.datasetIndex;
+            const meta = ci.getDatasetMeta(index);
+            const hidden = !meta.hidden;
+            meta.hidden = hidden;
+            const label = ci.data.datasets[index].label;
+            ci.data.datasets.forEach((ds, i) => {
+              if (i !== index && ds.label === `${label} (estimé)`) {
+                ci.getDatasetMeta(i).hidden = hidden;
+              }
+            });
+            ci.update();
+          }
+        },
         tooltip:{
           callbacks:{
             label: (ctx)=>`${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(3)} m³`
@@ -318,6 +414,21 @@ function renderChart(){
       }
     }
   });
+
+  renderExtrapolationNotice(datasets.some(d => d.wcEstimate));
+}
+
+function renderExtrapolationNotice(show){
+  const el = document.getElementById('wcExtraNote');
+  if (!el) return;
+  if (!show){ el.hidden = true; return; }
+  const methods = state._extrapolationMethods;
+  const parts = [];
+  if (methods.has('year')) parts.push('la même période l’an dernier');
+  if (methods.has('average')) parts.push('la moyenne de la période sélectionnée');
+  const basis = parts.length ? parts.join(' ou ') : 'les données disponibles';
+  el.textContent = `Les segments en pointillé sont une estimation (basée sur ${basis}), faute de relevé plus récent.`;
+  el.hidden = false;
 }
 
 /* ------------ TABLE & KPIs ------------ */
@@ -397,23 +508,27 @@ function renderApartmentTable(){
 
 function updateKpis(){
   const mids = state.metersSelected.length ? state.metersSelected : (BOOT.meters||[]).slice(0,1).map(m=>m.meter_id);
-  let total = 0, peak = 0, last = null;
-  const days = Math.max(1, Math.ceil((state.range.to - state.range.from)/86400000));
+  let total = 0, peak = 0, last = null, realDays = 0;
 
   mids.forEach(mid=>{
     const ser = getConsumptionSeries(mid);
+    // Nombre de jours réellement couverts par des relevés (le meilleur des compteurs
+    // sélectionnés) : évite de diluer la moyenne/jour si la période choisie dépasse
+    // le dernier relevé (sinon "Moy./jour" serait artificiellement basse).
+    if (ser.length > realDays) realDays = ser.length;
     ser.forEach(p=>{ total += p.value; if (p.value>peak) peak = p.value; });
 
     const raw = getRawSeries(mid);
     if (raw.length){
       const candidate = raw[raw.length-1];
       if (!last || candidate.date > last.date){
-        const ref = METER_MAP.get(mid)?.reference || `Compteur ${mid}`;
-        last = { date: candidate.date, value: candidate.value, ref };
+        last = { date: candidate.date, value: candidate.value, ref: meterLabel(mid) };
       }
     }
   });
 
+  const rangeDays = Math.max(1, Math.ceil((state.range.to - state.range.from)/86400000));
+  const days = Math.max(1, realDays || rangeDays);
   const avg = total / days;
   const cost = total * (state.eurPerM3||0);
 
@@ -495,15 +610,13 @@ function getRawSeries(mid){
     .sort((a,b)=>a.date-b.date);
 }
 
-// Série de consommation (delta) filtrée sur la période
-function getConsumptionSeries(mid){
+// Consommation quotidienne interpolée entre relevés réels consécutifs, restreinte
+// à une fenêtre [boundStart, boundEnd] arbitraire (indépendante de state.range).
+function computeConsumptionSeries(mid, boundStart, boundEnd){
   const all = getRawSeries(mid);
   if (all.length < 2) return [];
 
   const out = [];
-  const rangeStart = startOfDay(state.range.from);
-  const rangeEnd = startOfDay(state.range.to);
-
   for (let i=1;i<all.length;i++){
     const prev = all[i-1], cur = all[i];
     const start = startOfDay(prev.date);
@@ -519,13 +632,85 @@ function getConsumptionSeries(mid){
     const day = new Date(start);
     day.setDate(day.getDate() + 1);
     while (day <= end){
-      if (day >= rangeStart && day <= rangeEnd){
+      if (day >= boundStart && day <= boundEnd){
         out.push({date: new Date(day), value: rate});
       }
       day.setDate(day.getDate() + 1);
     }
   }
   return out;
+}
+
+// Série de consommation (delta) réelle, filtrée sur la période sélectionnée
+function getConsumptionSeries(mid){
+  return computeConsumptionSeries(mid, startOfDay(state.range.from), startOfDay(state.range.to));
+}
+
+// Moyenne journalière sur une fenêtre [from,to] à partir d'une série {date,value}
+function averageDailyRate(points, from, to){
+  const pts = points.filter(p => p.date >= from && p.date <= to);
+  if (!pts.length) return null;
+  return pts.reduce((s,p)=>s+p.value, 0) / pts.length;
+}
+
+// Points estimés pour prolonger la courbe jusqu'à la fin de la plage sélectionnée
+// quand aucun relevé réel ne la couvre encore (ex : plage qui va jusqu'à aujourd'hui,
+// alors que le dernier relevé date de plusieurs semaines). Priorité à une estimation
+// "même période l'an dernier" si on a assez de recul, sinon repli sur la moyenne
+// journalière de la période sélectionnée.
+function getExtrapolatedSeries(mid){
+  const raw = getRawSeries(mid);
+  if (raw.length < 2) return { points: [], method: null };
+
+  const lastReal = startOfDay(raw[raw.length - 1].date);
+  const rangeEnd = startOfDay(state.range.to);
+  const start = new Date(lastReal); start.setDate(start.getDate() + 1);
+  if (start > rangeEnd) return { points: [], method: null }; // la plage ne dépasse pas les données réelles
+
+  const farPast = startOfDay(raw[0].date);
+  const fullConsumption = computeConsumptionSeries(mid, farPast, lastReal); // tout l'historique interpolé, sans dépendre de state.range
+
+  let rate = null, method = 'average';
+
+  const priorFrom = new Date(start); priorFrom.setFullYear(priorFrom.getFullYear() - 1);
+  const priorTo   = new Date(rangeEnd); priorTo.setFullYear(priorTo.getFullYear() - 1);
+  const neededDays = Math.max(1, Math.round((priorTo - priorFrom) / 86400000) + 1);
+  const priorCoverage = fullConsumption.filter(p => p.date >= priorFrom && p.date <= priorTo).length;
+
+  if (priorCoverage >= Math.min(20, neededDays * 0.6)) {
+    rate = averageDailyRate(fullConsumption, priorFrom, priorTo);
+    method = 'year';
+  }
+  if (rate == null) {
+    rate = averageDailyRate(fullConsumption, startOfDay(state.range.from), lastReal);
+    method = 'average';
+  }
+  if (rate == null || !isFinite(rate)) return { points: [], method: null };
+
+  const out = [];
+  const day = new Date(start);
+  while (day <= rangeEnd){
+    out.push({ date: new Date(day), value: rate, extrapolated: true });
+    day.setDate(day.getDate() + 1);
+  }
+  return { points: out, method };
+}
+
+// Série utilisée pour LE GRAPHIQUE uniquement : consommation réelle + estimation de
+// fin de période si besoin. Les KPI, le tableau et les exports restent basés sur les
+// seules données réelles (getConsumptionSeries), afin de ne jamais gonfler artificiellement
+// un total ou un coût avec une estimation.
+function getChartSeriesForMeter(mid){
+  if (state.cumule) return getSeriesForMeter(mid); // pas d'estimation en mode "cumulé/index"
+  const real = getConsumptionSeries(mid);
+  const { points: extra, method } = getExtrapolatedSeries(mid);
+  if (extra.length) state._extrapolationMethods.add(method);
+  return [...real, ...extra].sort((a,b)=>a.date-b.date);
+}
+function aggregateChartMultiple(mids, opts = {}){
+  const all = [];
+  mids.forEach(mid=>{ for (const p of getChartSeriesForMeter(mid)) all.push(p); });
+  return aggregate(all, opts);
 }
 
 // Pour chaque période (jour/mois/année), on garde le DERNIER index relevé
