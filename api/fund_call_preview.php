@@ -12,7 +12,7 @@ try {
 
   $root = dirname(__DIR__, 1);
   require_once $root.'/db.php';
-  require_once $root.'/funds_call_helpers.php';
+  require_once $root.'/lib/funds_call_helpers.php';
 
   $pid = isset($_GET['period_id']) ? (int)$_GET['period_id'] : 0;
   if ($pid <= 0) { echo json_encode(['ok'=>false,'error'=>'period_id']); exit; }

@@ -15,7 +15,7 @@ try {
 
   $root = dirname(__DIR__, 1);
   require_once $root.'/db.php';
-  require_once $root.'/funds_call_helpers.php';
+  require_once $root.'/lib/funds_call_helpers.php';
   require_once $root.'/vendor/autoload.php';
 
   $pid = (int)($_POST['period_id'] ?? 0);
