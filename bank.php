@@ -24,6 +24,7 @@ function e($s){ return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE,
   <!-- Vendors -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/flatpickr-theme.css">
   <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
 
@@ -194,6 +195,17 @@ function e($s){ return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE,
                 </a>
             </div>
             <div class="form-text">Le lien ira vers <code>document.php?id=ID</code>.</div>
+            </div>
+            <div id="txDocPreview" class="tx-doc-preview d-none">
+            <div class="tx-doc-preview-head">
+                <i class="fa-regular fa-file-lines me-1"></i>
+                <span id="txDocPreviewName" class="small text-truncate"></span>
+            </div>
+            <div class="tx-doc-preview-body">
+                <img id="txDocPreviewImg" class="d-none" alt="Aperçu du document" />
+                <iframe id="txDocPreviewFrame" class="d-none" title="Aperçu du document"></iframe>
+                <div id="txDocPreviewEmpty" class="text-muted small d-none">Aperçu non disponible pour ce type de fichier.</div>
+            </div>
             </div>
             <div>
             <label class="form-label small mb-1">Notes (facultatif)</label>

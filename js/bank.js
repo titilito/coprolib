@@ -30,8 +30,8 @@
   // --- Init widgets
   document.addEventListener('DOMContentLoaded', ()=>{
     if (window.flatpickr){
-      window.flatpickr(fltFrom, { dateFormat:'Y-m-d', locale:'fr' });
-      window.flatpickr(fltTo,   { dateFormat:'Y-m-d', locale:'fr' });
+      window.flatpickr(fltFrom, { dateFormat:'Y-m-d', altInput:true, altFormat:'j M Y', locale:'fr' });
+      window.flatpickr(fltTo,   { dateFormat:'Y-m-d', altInput:true, altFormat:'j M Y', locale:'fr' });
     }
     initTable();
     loadSummary();
@@ -120,7 +120,9 @@
     // Events
     btnApply?.addEventListener('click', applyFilters);
     btnReset?.addEventListener('click', ()=>{
-      fltFrom.value=''; fltTo.value=''; fltType.value=''; fltMin.value=''; fltMax.value=''; fltQ.value='';
+      fltFrom.value=''; fltFrom._flatpickr?.clear();
+      fltTo.value='';   fltTo._flatpickr?.clear();
+      fltType.value=''; fltMin.value=''; fltMax.value=''; fltQ.value='';
       applyFilters();
     });
     btnRefresh?.addEventListener('click', ()=>{ applyFilters(); loadSummary(); });
@@ -202,6 +204,8 @@
         amount,
         balance: running,
         doc_id: r.doc_id ?? null,
+        doc_name: r.doc_name ?? '',
+        doc_file: r.doc_file ?? '',
         source: r.source ?? '',
         notes: typeof meta?.notes === 'string' ? meta.notes : ''
       };
@@ -276,11 +280,46 @@ document.addEventListener('DOMContentLoaded', ()=>{
 
   // flatpickr sur la date
   if (window.flatpickr){
-    window.flatpickr('#txDate', { dateFormat:'Y-m-d', defaultDate: new Date(), locale:'fr' });
+    window.flatpickr('#txDate', { dateFormat:'Y-m-d', altInput:true, altFormat:'j M Y', defaultDate: new Date(), locale:'fr' });
   }
 
-  // ouvre/ferme le lien preview du doc
-  function updateDocPreview(){
+  // aperçu inline du fichier lié (image/PDF) dans la modale
+  const docPreview = document.getElementById('txDocPreview');
+  const docPreviewName = document.getElementById('txDocPreviewName');
+  const docPreviewImg = document.getElementById('txDocPreviewImg');
+  const docPreviewFrame = document.getElementById('txDocPreviewFrame');
+  const docPreviewEmpty = document.getElementById('txDocPreviewEmpty');
+
+  function extOf(name){
+    const m = /\.([a-z0-9]+)$/i.exec(String(name || ''));
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  function renderDocPreview(fileUrl, name){
+    if (!docPreview) return;
+    docPreviewImg?.classList.add('d-none'); if (docPreviewImg) docPreviewImg.src = '';
+    docPreviewFrame?.classList.add('d-none'); if (docPreviewFrame) docPreviewFrame.src = '';
+    docPreviewEmpty?.classList.add('d-none');
+
+    if (!fileUrl){
+      docPreview.classList.add('d-none');
+      return;
+    }
+    docPreview.classList.remove('d-none');
+    if (docPreviewName) docPreviewName.textContent = name || '';
+
+    const ext = extOf(name || fileUrl);
+    if (['jpg','jpeg','png','gif','bmp','webp'].includes(ext)){
+      if (docPreviewImg){ docPreviewImg.src = fileUrl; docPreviewImg.classList.remove('d-none'); }
+    } else if (ext === 'pdf'){
+      if (docPreviewFrame){ docPreviewFrame.src = fileUrl; docPreviewFrame.classList.remove('d-none'); }
+    } else {
+      docPreviewEmpty?.classList.remove('d-none');
+    }
+  }
+
+  // ouvre/ferme le lien + l'aperçu du doc
+  function updateDocPreview(row){
     const v = Number(docId.value);
     if (v > 0){
       docLink.href = `document.php?id=${v}`;
@@ -288,8 +327,10 @@ document.addEventListener('DOMContentLoaded', ()=>{
     } else {
       docLink.style.display = 'none';
     }
+    const fileUrl = row?.doc_file ? (row.doc_file.startsWith('/') ? row.doc_file : '/'+row.doc_file) : '';
+    renderDocPreview(fileUrl, row?.doc_name || '');
   }
-  docId?.addEventListener('input', updateDocPreview);
+  docId?.addEventListener('input', () => updateDocPreview());
 
   function setMode(mode, row){
     if (!form) return;
@@ -307,7 +348,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
       if (txAmount) txAmount.value = amountVal;
       if (docId) docId.value = row.doc_id ?? '';
       if (txNotes) txNotes.value = row.notes ?? '';
-      updateDocPreview();
+      updateDocPreview(row);
       return;
     }
 
@@ -320,7 +361,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     // reset simple
     form.reset();
     setMode('add');
-    updateDocPreview();
+    updateDocPreview(null);
     new bootstrap.Modal(modalEl).show();
   });
 
