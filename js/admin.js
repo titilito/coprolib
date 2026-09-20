@@ -609,3 +609,74 @@ if (typeof window !== 'undefined' && typeof window.output === 'undefined') {
     loadMeters().catch(()=>{});
   });
 })();
+
+
+// === USERS <-> APARTMENTS ===
+(function(){
+  const qs  = (s,r=document)=>r.querySelector(s);
+  const qsa = (s,r=document)=>Array.from(r.querySelectorAll(s));
+  const CSRF = (document.querySelector('meta[name="csrf-token"]')||{}).content || (window.ADMIN_BOOT && ADMIN_BOOT.csrf);
+
+  function toast(icon,title,ms=1800){
+    return Swal.fire({toast:true, position:'top-end', icon, title, showConfirmButton:false, timer:ms, timerProgressBar:true});
+  }
+
+  const choicesByRow = new WeakMap();
+  const saveTimers = new WeakMap();
+
+  function setStatus(row, state){
+    const el = row.querySelector('.user-apt-status');
+    if (!el) return;
+    if (state === 'saving'){ el.textContent = 'Enregistrement…'; el.className = 'user-apt-status text-muted small'; }
+    else if (state === 'saved'){ el.textContent = 'Enregistré'; el.className = 'user-apt-status text-success small'; setTimeout(()=>{ if (el.textContent === 'Enregistré'){ el.textContent = '—'; el.className = 'user-apt-status text-muted small'; } }, 2000); }
+    else if (state === 'error'){ el.textContent = 'Échec'; el.className = 'user-apt-status text-danger small'; }
+    else { el.textContent = '—'; el.className = 'user-apt-status text-muted small'; }
+  }
+
+  async function saveRow(row){
+    const userId = row.getAttribute('data-user-id');
+    const sel = row.querySelector('.user-apt-select');
+    const instance = choicesByRow.get(sel);
+    const ids = instance ? instance.getValue(true) : Array.from(sel?.selectedOptions || []).map(o => o.value);
+
+    const fd = new FormData();
+    fd.append('csrf', CSRF);
+    fd.append('user_id', userId);
+    (Array.isArray(ids) ? ids : [ids]).forEach(id => fd.append('apartment_ids[]', id));
+
+    setStatus(row, 'saving');
+    try {
+      const r = await fetch('api/user_apartments_save.php', { method:'POST', body: fd });
+      const j = await r.json();
+      if (j && j.success) setStatus(row, 'saved');
+      else { setStatus(row, 'error'); toast('error', j.message || 'Erreur lors de l’enregistrement'); }
+    } catch {
+      setStatus(row, 'error');
+      toast('error', 'Erreur réseau');
+    }
+  }
+
+  function scheduleSave(row){
+    clearTimeout(saveTimers.get(row));
+    saveTimers.set(row, setTimeout(() => saveRow(row), 400));
+  }
+
+  function initUserApartmentSelects(){
+    qsa('#userApartmentsTable .user-apt-select').forEach(sel => {
+      if (choicesByRow.has(sel)) return;
+      const instance = new Choices(sel, {
+        removeItemButton: true,
+        searchResultLimit: 50,
+        shouldSort: false,
+        placeholderValue: 'Sélectionnez des appartements'
+      });
+      choicesByRow.set(sel, instance);
+      sel.addEventListener('change', () => {
+        const row = sel.closest('tr[data-user-id]');
+        if (row) scheduleSave(row);
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', initUserApartmentSelects);
+})();

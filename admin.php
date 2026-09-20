@@ -81,6 +81,18 @@ if (table_exists($conn, 'apartments')) {
         $rs->close();
     }
 }
+
+// ---------- users <-> apartments (association map) ----------
+$user_apartment_map = [];
+if (table_exists($conn, 'user_apartment')) {
+    $rs = $conn->query("SELECT user_id, apartment_id FROM user_apartment");
+    if ($rs) {
+        while ($row = $rs->fetch_assoc()) {
+            $user_apartment_map[(int)$row['user_id']][] = (int)$row['apartment_id'];
+        }
+        $rs->close();
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $action = $_POST['action'];
     if (in_array($action, ['add_imputation_rule', 'edit_imputation_rule', 'deactivate_imputation_rule'], true)) {
@@ -207,6 +219,7 @@ if (table_exists($conn, 'document_imputation_rules')) {
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <!-- Flatpickr -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+  <link rel="stylesheet" href="css/flatpickr-theme.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/filepond/dist/filepond.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
 
@@ -224,6 +237,7 @@ if (table_exists($conn, 'document_imputation_rules')) {
       <nav class="nav flex-column gap-1">
         <a class="nav-link active" href="#dash"><i class="fa-solid fa-gauge-high me-2"></i>Tableau de bord</a>
         <a class="nav-link" href="#users"><i class="fa-solid fa-users me-2"></i>Utilisateurs</a>
+        <a class="nav-link" href="#userApartments"><i class="fa-solid fa-building-user me-2"></i>Appartements</a>
         <a class="nav-link" href="#meters"><i class="fa-solid fa-gauge me-2"></i>Compteurs</a>
         <a class="nav-link" href="#emails"><i class="fa-solid fa-envelope me-2"></i>E-mails</a>
         <a class="nav-link" href="#cron"><i class="fa-solid fa-clock-rotate-left me-2"></i>Tâches cron</a>
@@ -325,6 +339,53 @@ if (table_exists($conn, 'document_imputation_rules')) {
                   <?php endforeach; ?>
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Users <-> Apartments -->
+      <section id="userApartments" class="page-section">
+        <div class="card shadow-sm">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <h5 class="mb-0"><i class="fa-solid fa-building-user me-2"></i>Appartements des utilisateurs</h5>
+          </div>
+          <div class="card-body">
+            <p class="text-muted">Associez chaque utilisateur aux appartements dont il a la charge. Ces associations déterminent l’accès aux documents, compteurs, etc.</p>
+            <div class="table-responsive">
+              <table id="userApartmentsTable" class="table table-hover align-middle">
+                <thead>
+                  <tr>
+                    <th>Utilisateur</th>
+                    <th>Appartements</th>
+                    <th style="width:90px;" class="text-end">Statut</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php foreach ($users as $u): ?>
+                    <?php $uid = (int)$u['id']; $currentApts = $user_apartment_map[$uid] ?? []; ?>
+                    <tr data-user-id="<?= $uid ?>">
+                      <td>
+                        <div class="fw-semibold"><?= e($u['username']) ?></div>
+                        <div class="text-muted small"><?= e($u['email']) ?></div>
+                      </td>
+                      <td>
+                        <select class="form-select user-apt-select" multiple>
+                          <?php foreach ($apartments as $apt): ?>
+                            <option value="<?= (int)$apt['id'] ?>" <?= in_array((int)$apt['id'], $currentApts, true) ? 'selected' : '' ?>>
+                              <?= e($apt['name']) ?>
+                            </option>
+                          <?php endforeach; ?>
+                        </select>
+                      </td>
+                      <td class="text-end">
+                        <span class="user-apt-status text-muted small">—</span>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+              <p class="text-muted small mt-2 mb-0">Les modifications sont enregistrées automatiquement.</p>
             </div>
           </div>
         </div>
