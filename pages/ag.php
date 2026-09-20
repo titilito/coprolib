@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__.'/../env.php';
 // Si tu veux forcer la connexion, décommente :
 // if (empty($_SESSION['user_id'])) { header("Location: login.php"); exit; }
 ?>
@@ -48,7 +49,7 @@ session_start();
     <!-- Slide intro -->
     <section data-background-gradient="linear-gradient(115deg,#3b82f6 0%,#06b6d4 100%)">
       <h1 data-anim>Assemblée Générale</h1>
-      <p class="subtitle" data-anim>Copropriété — 140 rue Boucicaut<br><small>Septembre 2025</small></p>
+      <p class="subtitle" data-anim>Copropriété — <?= htmlspecialchars(COPRO_STREET) ?><br><small>Septembre 2025</small></p>
       <div class="sommaire" data-anim>
         <h3>Ordre du jour</h3>
         <ol>
@@ -88,7 +89,7 @@ session_start();
           <h3>Organisation</h3>
           <ul class="bullets">
             <li>Création d’un <strong>mail unique</strong> :
-              <a href="mailto:140boucicaut@gmail.com">140boucicaut@gmail.com</a></li>
+              <a href="mailto:<?= htmlspecialchars(COPRO_CONTACT_EMAIL) ?>"><?= htmlspecialchars(COPRO_CONTACT_EMAIL) ?></a></li>
             <li>Centralisation des comptes sur ce <strong>mail unique</strong></li>
           </ul>
 
@@ -367,6 +368,7 @@ session_start();
 <script src="https://cdn.jsdelivr.net/npm/reveal.js/dist/reveal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>window.COPRO_MEETING_TITLE = <?= json_encode('AG Copro — ' . COPRO_STREET . ' — Septembre 2025', JSON_UNESCAPED_UNICODE) ?>;</script>
 <script src="js/ag.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </body>

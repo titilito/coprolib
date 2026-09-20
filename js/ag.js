@@ -938,7 +938,7 @@
       return { id, title, text, notes: note };
     });
     return {
-      meeting: 'AG Copro — 140 rue Boucicaut — Septembre 2025',
+      meeting: window.COPRO_MEETING_TITLE || 'AG Copro — Septembre 2025',
       generated_at: new Date().toISOString(),
       items
     };

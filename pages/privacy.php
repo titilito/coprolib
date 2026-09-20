@@ -7,7 +7,7 @@ require_once __DIR__.'/../db.php';
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Confidentialité — 140 R. Boucicaut</title>
+  <title>Confidentialité — <?= htmlspecialchars(COPRO_NAME) ?></title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <!-- Fonts / Icons / Libs -->
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,7 +35,7 @@ require_once __DIR__.'/../db.php';
         <h1>Vos données, <span class="gradient">notre priorité</span>.</h1>
         <p class="lead">
           Cette page explique comment nous collectons, utilisons et protégeons vos données au sein de la
-          copropriété <strong>140 R. Boucicaut</strong>.
+          copropriété <strong><?= htmlspecialchars(COPRO_NAME) ?></strong>.
         </p>
         <div class="meta">
           <span class="i"><i class="fa-solid fa-shield-halved"></i> RGPD conforme</span>
@@ -278,10 +278,10 @@ require_once __DIR__.'/../db.php';
       <!-- Contact -->
       <section id="contact" class="block">
         <h2>Contact</h2>
-        <p>Conseil syndical — 140 R. Boucicaut</p>
+        <p>Conseil syndical — <?= htmlspecialchars(COPRO_NAME) ?></p>
         <ul class="bullets">
           <li>E-mail : <a href="mailto:contact@copro.local">contact@copro.local</a></li>
-          <li>Adresse : 140 rue Boucicaut, 92260 Fontenay-Aux-Roses</li>
+          <li>Adresse : <?= htmlspecialchars(COPRO_STREET) ?>, <?= htmlspecialchars(COPRO_POSTAL_CODE) ?> <?= htmlspecialchars(COPRO_CITY) ?></li>
         </ul>
       </section>
     </article>

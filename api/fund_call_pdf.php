@@ -61,7 +61,7 @@ try {
   $pdf->SetTextColor(255, 255, 255);
   $pdf->SetFont('Arial', 'B', 12);
   $pdf->SetXY(12, 12.5);
-  $pdf->Cell(0, 8, $txt('Copropriété 140 Boucicaut — Appel de fonds'), 0, 1);
+  $pdf->Cell(0, 8, $txt('Copropriété ' . COPRO_NAME . ' — Appel de fonds'), 0, 1);
 
   $pdf->SetTextColor(15, 32, 49);
   $pdf->SetFont('Arial', 'B', 14);

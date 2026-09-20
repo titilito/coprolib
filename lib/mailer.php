@@ -46,7 +46,7 @@ if (mysqli_num_rows($result) > 0) {
             $emailBody = str_replace('{{subject}}', $email['object'], $emailBody);
 
             // Configurer l'e-mail
-            $mail->setFrom('140boucicaut@thierryguyotdelahardrouyere.fr', 'Copropiété - 140 R.Boucicaut');
+            $mail->setFrom(COPRO_EMAIL, 'Copropriété - ' . COPRO_NAME);
             $receivers = explode(',', $email['receivers']);  // Gérer plusieurs destinataires
             foreach ($receivers as $receiver) {
                 $mail->addAddress(trim($receiver));  // Ajouter chaque destinataire

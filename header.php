@@ -87,7 +87,7 @@ function render_avatar(string $class, ?string $avatarUrl, string $initials, stri
     <!-- Brand -->
     <a class="brand d-flex align-items-center gap-2 text-decoration-none" href="index.php" aria-label="Accueil">
       <i class="fa-solid fa-building"></i>
-      <span class="brand-text">140 R. Boucicaut</span>
+      <span class="brand-text"><?= htmlspecialchars(COPRO_NAME) ?></span>
     </a>
 
     <!-- Search -->

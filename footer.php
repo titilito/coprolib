@@ -4,7 +4,7 @@
         <div class="d-flex align-items-center gap-3 flex-wrap">
           <a href="/" class="d-inline-flex align-items-center text-decoration-none link-body-emphasis">
             <i class="fa-solid fa-building-shield me-2"></i>
-            <span class="fw-semibold">Copro 140 Boucicaut</span>
+            <span class="fw-semibold">Copro <?= htmlspecialchars(COPRO_NAME) ?></span>
           </a>
           <span class="vr d-none d-md-inline"></span>
 

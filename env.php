@@ -24,3 +24,12 @@ function loadEnv(string $path): void
 }
 
 loadEnv(__DIR__ . '/.env');
+
+// Identité de la copropriété (affichée un peu partout dans l'app) : évite de
+// coder en dur son nom/adresse/e-mail dans le code versionné sur git.
+if (!defined('COPRO_NAME'))         define('COPRO_NAME', getenv('COPRO_NAME') ?: 'Copropriété');
+if (!defined('COPRO_STREET'))       define('COPRO_STREET', getenv('COPRO_STREET') ?: '');
+if (!defined('COPRO_POSTAL_CODE'))  define('COPRO_POSTAL_CODE', getenv('COPRO_POSTAL_CODE') ?: '');
+if (!defined('COPRO_CITY'))         define('COPRO_CITY', getenv('COPRO_CITY') ?: '');
+if (!defined('COPRO_EMAIL'))        define('COPRO_EMAIL', getenv('COPRO_EMAIL') ?: '');
+if (!defined('COPRO_CONTACT_EMAIL')) define('COPRO_CONTACT_EMAIL', getenv('COPRO_CONTACT_EMAIL') ?: '');

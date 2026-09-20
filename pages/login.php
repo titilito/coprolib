@@ -154,7 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="logo"></div>
                     <div class="brand-text">
                         <strong>Espace Copropriété</strong>
-                        <span class="sub">140 Boucicaut · 92260, Fontenay-Aux-Roses</span>
+                        <span class="sub"><?= htmlspecialchars(COPRO_NAME) ?> · <?= htmlspecialchars(COPRO_POSTAL_CODE) ?>, <?= htmlspecialchars(COPRO_CITY) ?></span>
                     </div>
                 </div>
                 <h1>Bienvenue</h1>

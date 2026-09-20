@@ -7,7 +7,7 @@ require_once __DIR__.'/../db.php';
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Conditions d’utilisation — 140 R. Boucicaut</title>
+  <title>Conditions d’utilisation — <?= htmlspecialchars(COPRO_NAME) ?></title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -28,7 +28,7 @@ require_once __DIR__.'/../db.php';
       <div class="copy">
         <span class="pill"><i class="fa-regular fa-file-lines"></i> Conditions d’utilisation</span>
         <h1>Utiliser le portail <span class="gradient">en confiance</span>.</h1>
-        <p class="lead">Ces conditions d’utilisation encadrent l’accès et l’usage du portail de la copropriété <strong>140 R. Boucicaut</strong>.</p>
+        <p class="lead">Ces conditions d’utilisation encadrent l’accès et l’usage du portail de la copropriété <strong><?= htmlspecialchars(COPRO_NAME) ?></strong>.</p>
         <div class="meta">
           <span class="i"><i class="fa-regular fa-clock"></i> Version du <?= date('d/m/Y') ?></span>
         </div>

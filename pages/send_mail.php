@@ -21,7 +21,7 @@ try {
     $mail->Port       = (int) getenv('SMTP_PORT');
 
     // Paramètres de l'e-mail
-    $mail->setFrom('140boucicaut@thierryguyotdelahardrouyere.fr', 'Copropiété - 140 R.Boucicaut');
+    $mail->setFrom(COPRO_EMAIL, 'Copropriété - ' . COPRO_NAME);
     $mail->addAddress('thierry.guyot67@gmail.com');    // Destinataire
 
     // Contenu de l'e-mail

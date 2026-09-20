@@ -8,7 +8,7 @@ include(__DIR__.'/../header.php');
     <div class="col-12 text-center">
       <h1 class="display-4">Mentions Légales &amp; Copyrights</h1>
       <hr class="my-4">
-      <p class="lead">Site web officiel de la copropriété du <b>140 rue Boucicaut</b></p>
+      <p class="lead">Site web officiel de la copropriété du <b><?= htmlspecialchars(COPRO_STREET) ?></b></p>
     </div>
   </div>
 
@@ -18,7 +18,7 @@ include(__DIR__.'/../header.php');
         <div class="card-body">
           <h3 class="card-title">Propriété Intellectuelle</h3>
           <p class="card-text">
-            Tous les contenus présents sur ce site (textes, images, logos, graphiques, etc.) sont la propriété exclusive de la copropriété du 140 rue Boucicaut et sont protégés par le droit de la propriété intellectuelle. Toute reproduction, distribution ou exploitation non autorisée est strictement interdite.
+            Tous les contenus présents sur ce site (textes, images, logos, graphiques, etc.) sont la propriété exclusive de la copropriété du <?= htmlspecialchars(COPRO_STREET) ?> et sont protégés par le droit de la propriété intellectuelle. Toute reproduction, distribution ou exploitation non autorisée est strictement interdite.
           </p>
         </div>
       </div>
@@ -36,7 +36,7 @@ include(__DIR__.'/../header.php');
         <div class="card-body">
           <h3 class="card-title">Contact</h3>
           <p class="card-text">
-            Pour toute question relative aux droits d'utilisation ou pour toute demande d'information, veuillez nous contacter à l'adresse suivante : <a href="mailto:140boucicaut@gmail.com">140boucicaut@gmail.com</a>.
+            Pour toute question relative aux droits d'utilisation ou pour toute demande d'information, veuillez nous contacter à l'adresse suivante : <a href="mailto:<?= htmlspecialchars(COPRO_CONTACT_EMAIL) ?>"><?= htmlspecialchars(COPRO_CONTACT_EMAIL) ?></a>.
           </p>
         </div>
       </div>

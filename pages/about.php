@@ -7,7 +7,7 @@ require_once __DIR__.'/../db.php';
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>À propos — 140 R. Boucicaut</title>
+  <title>À propos — <?= htmlspecialchars(COPRO_NAME) ?></title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <!-- Fonts / Icons / Libs -->
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@ require_once __DIR__.'/../db.php';
   <section class="hero container-xxl">
     <div class="grid">
       <div class="copy">
-        <span class="pill"><i class="fa-solid fa-city"></i> 140 R. Boucicaut</span>
+        <span class="pill"><i class="fa-solid fa-city"></i> <?= htmlspecialchars(COPRO_NAME) ?></span>
         <h1>
           Une copropriété <span class="gradient">bien gérée</span>, <span class="gradient2">transparente</span> et <span class="gradient3">conviviale</span>.
         </h1>
