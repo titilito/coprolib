@@ -26,3 +26,11 @@ logs/
 *.log
 .DS_Store
 log.txt
+debug_download.txt
+debug_log.txt
+debug_send_message.txt
+
+# Scripts de test/debug ponctuels (ne doivent pas trainer en prod)
+/test.php
+/test_fpdi.php
+/test_permissions.php
