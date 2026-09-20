@@ -1,9 +1,7 @@
 # Secrets / identifiants en clair
+.env
 credentials.json
-db.php
-mailer.php
 mailer.php.save
-send_mail.php
 *.save
 *.bak
 *.orig
