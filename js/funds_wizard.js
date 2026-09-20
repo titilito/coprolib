@@ -15,6 +15,26 @@
     let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
   };
 
+  /* ----------------------- Sélecteurs de date (flatpickr) ----------------------- */
+  const DATE_FIELD_IDS = ['start', 'end', 'due', 'waterDate', 'lastWaterStart', 'lastWaterEnd', 'targetDate'];
+  const DATE_PICKERS = {};
+  function initDatePickers(){
+    if (!window.flatpickr) return;
+    flatpickr.localize(flatpickr.l10ns.fr);
+    DATE_FIELD_IDS.forEach(id => {
+      const el = $q('#' + id);
+      if (el) DATE_PICKERS[id] = flatpickr(el, { dateFormat: 'Y-m-d', altInput: true, altFormat: 'j F Y', allowInput: true });
+    });
+  }
+  // Affecte la valeur d'un champ date en gardant l'affichage flatpickr synchronisé
+  // (nécessaire car flatpickr ne détecte pas une simple affectation `el.value = ...`).
+  function setDateValue(id, value){
+    const el = $q('#' + id);
+    if (!el) return;
+    el.value = value || '';
+    if (DATE_PICKERS[id]) DATE_PICKERS[id].setDate(value || null, false);
+  }
+
   const URL_PARAMS = new URLSearchParams(window.location.search);
   const PERIOD_PARAM = Number(URL_PARAMS.get('period_id') || '0') || 0;
 
@@ -106,9 +126,9 @@
     else {              start = `${y}-01-01`; end = `${y}-05-31`; due = `${y-1}-11-30`; }
 
     if ($q('#label')) $q('#label').value = label;
-    if ($q('#start')) $q('#start').value = start;
-    if ($q('#end'))   $q('#end').value   = end;
-    if ($q('#due'))   $q('#due').value   = due;
+    setDateValue('start', start);
+    setDateValue('end', end);
+    setDateValue('due', due);
 
     reflectMini();
     summarize();
@@ -154,9 +174,9 @@
       const p = res.item;
       PERIOD_ID = Number(p.id) || null;
       if ($q('#label')) $q('#label').value = p.label || '';
-      if ($q('#start')) $q('#start').value = p.start_date || '';
-      if ($q('#end'))   $q('#end').value = p.end_date || '';
-      if ($q('#due'))   $q('#due').value = p.due_date || '';
+      setDateValue('start', p.start_date || '');
+      setDateValue('end', p.end_date || '');
+      setDateValue('due', p.due_date || '');
 
       if (p.start_date) {
         const y = Number(String(p.start_date).slice(0,4)) || (new Date()).getFullYear();
@@ -216,7 +236,7 @@
     }
 
     const today = new Date().toISOString().slice(0,10);
-    if ($q('#waterDate')) $q('#waterDate').value = today;
+    setDateValue('waterDate', today);
 
     $q('#waterReload')?.addEventListener('click', loadWaterStatus);
     $q('#saveWaterReadings')?.addEventListener('click', saveWaterReadings);
@@ -658,6 +678,7 @@
     refreshPdfActions();
   }
 
+  const HYDRATE_DATE_KEYS = { target_date: 'targetDate', last_water_start: 'lastWaterStart', last_water_end: 'lastWaterEnd' };
   function hydrateEstimate(forecast){
     const map = {
       target_date: '#targetDate',
@@ -673,8 +694,13 @@
     Object.entries(map).forEach(([k, sel]) => {
       const el = $q(sel);
       if (!el) return;
-      if (forecast[k] !== undefined && forecast[k] !== null && el !== document.activeElement) {
-        el.value = String(forecast[k]);
+      const dateId = HYDRATE_DATE_KEYS[k];
+      const isBeingEdited = dateId
+        ? (el === document.activeElement || DATE_PICKERS[dateId]?.altInput === document.activeElement)
+        : (el === document.activeElement);
+      if (forecast[k] !== undefined && forecast[k] !== null && !isBeingEdited) {
+        if (dateId) setDateValue(dateId, String(forecast[k]));
+        else el.value = String(forecast[k]);
       }
     });
   }
@@ -1106,6 +1132,7 @@
 
   /* ---------------------------- Boot ---------------------------- */
   function boot(){
+    initDatePickers();
     bindStepNavigation();
     bindStep1();
     bindWaterStep();

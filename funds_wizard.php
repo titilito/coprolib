@@ -18,6 +18,11 @@ $CSRF = $_SESSION['csrf_token'];
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <!-- Flatpickr (sélecteurs de date) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="css/flatpickr-theme.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/fr.js"></script>
   <!-- Styles -->
   <link rel="stylesheet" href="css/funds_wizard.css?v=3">
 </head>
@@ -81,15 +86,15 @@ $CSRF = $_SESSION['csrf_token'];
         </div>
         <div>
           <label class="label">Début</label>
-          <input id="start" type="date" class="input">
+          <input id="start" type="text" class="input" placeholder="Sélectionner une date" autocomplete="off">
         </div>
         <div>
           <label class="label">Fin</label>
-          <input id="end" type="date" class="input">
+          <input id="end" type="text" class="input" placeholder="Sélectionner une date" autocomplete="off">
         </div>
         <div>
           <label class="label">Échéance</label>
-          <input id="due" type="date" class="input">
+          <input id="due" type="text" class="input" placeholder="Sélectionner une date" autocomplete="off">
         </div>
       </div>
       <div class="ft">
@@ -114,7 +119,7 @@ $CSRF = $_SESSION['csrf_token'];
         <div class="water-actions">
           <div>
             <label class="label small">Date du relevé</label>
-            <input id="waterDate" type="date" class="input w160">
+            <input id="waterDate" type="text" class="input w160" placeholder="Date" autocomplete="off">
           </div>
           <div>
             <label class="label small">Surcharge %</label>
@@ -211,11 +216,11 @@ $CSRF = $_SESSION['csrf_token'];
           <div class="estimate-grid">
             <div>
               <label class="label small">Dernière facture eau — Début</label>
-              <input id="lastWaterStart" type="date" class="input">
+              <input id="lastWaterStart" type="text" class="input" placeholder="Sélectionner une date" autocomplete="off">
             </div>
             <div>
               <label class="label small">Dernière facture eau — Fin</label>
-              <input id="lastWaterEnd" type="date" class="input">
+              <input id="lastWaterEnd" type="text" class="input" placeholder="Sélectionner une date" autocomplete="off">
             </div>
             <div>
               <label class="label small">Montant dernière facture</label>
@@ -223,7 +228,7 @@ $CSRF = $_SESSION['csrf_token'];
             </div>
             <div>
               <label class="label small">Date cible</label>
-              <input id="targetDate" type="date" class="input">
+              <input id="targetDate" type="text" class="input" placeholder="Sélectionner une date" autocomplete="off">
             </div>
             <div>
               <label class="label small">Jours jusqu’à la date cible</label>

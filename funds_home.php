@@ -18,6 +18,11 @@ $CSRF = $_SESSION['csrf_token'];
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <!-- Flatpickr (sélecteurs de date) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="css/flatpickr-theme.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/fr.js"></script>
   <!-- Styles -->
   <link rel="stylesheet" href="css/funds_home.css?v=1">
 </head>
@@ -77,15 +82,15 @@ $CSRF = $_SESSION['csrf_token'];
           </div>
           <div>
             <label class="label">Début</label>
-            <input id="c_start" type="date" class="input">
+            <input id="c_start" type="text" class="input" placeholder="Sélectionner une date" autocomplete="off">
           </div>
           <div>
             <label class="label">Fin</label>
-            <input id="c_end" type="date" class="input">
+            <input id="c_end" type="text" class="input" placeholder="Sélectionner une date" autocomplete="off">
           </div>
           <div>
             <label class="label">Échéance</label>
-            <input id="c_due" type="date" class="input">
+            <input id="c_due" type="text" class="input" placeholder="Sélectionner une date" autocomplete="off">
           </div>
         </div>
         <div class="actions">

@@ -147,6 +147,23 @@
     $q('#drawerBackdrop')?.addEventListener('click', ()=> drawer.classList.remove('open'), { once:true });
   }
 
+  // ---------- Sélecteurs de date (flatpickr) ----------
+  const datePickers = {};
+  function initDatePickers(){
+    if (!window.flatpickr) return;
+    flatpickr.localize(flatpickr.l10ns.fr);
+    ['c_start', 'c_end', 'c_due'].forEach(id => {
+      const el = $q('#' + id);
+      if (el) datePickers[id] = flatpickr(el, { dateFormat: 'Y-m-d', altInput: true, altFormat: 'j F Y', allowInput: true });
+    });
+  }
+  function setDateValue(id, value){
+    const el = $q('#' + id);
+    if (!el) return;
+    el.value = value;
+    datePickers[id]?.setDate(value, false); // met à jour l'affichage sans redéclencher onChange
+  }
+
   // ---------- Create form ----------
   function prefill(){
     const y = Number($q('#c_year')?.value) || (new Date()).getFullYear();
@@ -155,9 +172,9 @@
     if (sem === 'S2'){ start = `${y}-06-01`; end=`${y}-12-31`; due=`${y}-05-31`; }
     else { start = `${y}-01-01`; end=`${y}-05-31`; due=`${y-1}-11-30`; }
     if ($q('#c_label')) $q('#c_label').value = label;
-    if ($q('#c_start')) $q('#c_start').value = start;
-    if ($q('#c_end'))   $q('#c_end').value   = end;
-    if ($q('#c_due'))   $q('#c_due').value   = due;
+    setDateValue('c_start', start);
+    setDateValue('c_end', end);
+    setDateValue('c_due', due);
   }
 
   function bindCreate(){
@@ -242,6 +259,7 @@
   // ---------- Boot ----------
   function boot(){
     if (!jq){ console.error('jQuery introuvable — charge-le avant funds_home.js'); return; }
+    initDatePickers();
     prefill();
     bindCreate();
     bindFilters();
