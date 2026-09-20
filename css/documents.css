@@ -36,6 +36,7 @@ body{ font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neu
 .btn-ghost:hover{ background:#eef2ff; }
 
 .chip{ background: color-mix(in oklab, var(--brand) 14%, #eef2ff); color:#0b6076; padding:4px 10px; border-radius:999px; font-weight:600; font-size:.85rem; border:1px solid #dbe7f3; }
+.chip.chip-sub{ background:#f1f5f9; color:#526076; border-color:var(--stroke); font-weight:500; margin-left:4px; }
 
 .ocr-hidden, .meta-hidden{ /* colonnes cachées mais visibles pour DataTables (visible:false côté JS) */
   max-width:0; overflow:hidden; white-space:nowrap;
@@ -431,31 +432,38 @@ body{ font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neu
 /* Preview masquée = pas de bloc, pas d'espace perdu */
 .preview.is-hidden{ display:none; }
 
-/* (optionnel) petite anim d'apparition */
+/* Animation d'ouverture / fermeture de l'aperçu */
 .preview .pane{
-  transform: translateY(6px);
+  transform-origin: top center;
+  transform: translateY(14px) scale(.97);
   opacity: 0;
-  transition: opacity .2s ease, transform .2s ease;
+  transition: opacity .28s cubic-bezier(.22,1,.36,1), transform .28s cubic-bezier(.22,1,.36,1);
+  will-change: opacity, transform;
 }
 .grid.has-preview .preview .pane{
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
   opacity: 1;
 }
 
 /* Hauteur d’iframe */
-.pane-body{ height: calc(100vh - 320px); }
-.pane-body iframe{ width:100%; height:100%; }
+.pane-body{ height: calc(100vh - 320px); overflow: auto; overscroll-behavior: contain; }
+.pane-body iframe{ width:100%; height:100%; transform-origin: top left; }
 
 /* 1) Par défaut, table pleine largeur */
 .grid{
   display:grid;
   grid-template-columns: 1fr;   /* 👈 table = 100% */
   gap:14px;
+  transition: grid-template-columns .28s cubic-bezier(.22,1,.36,1);
 }
 
 /* 2) Quand la preview est visible */
 .grid.has-preview{
   grid-template-columns: minmax(0,1fr) 420px; /* table | preview */
+}
+
+@media (prefers-reduced-motion: reduce){
+  .grid, .preview .pane{ transition: none !important; }
 }
 
 /* 3) Responsive : en-dessous de 900px, une seule colonne */
@@ -489,8 +497,105 @@ tr[data-read="0"] td { font-weight: 600; }
 }
 
 @media (max-width: 900px){
+  /* Sur mobile, l'aperçu passe en plein écran (au-dessus de la liste) plutôt
+     que de s'empiler sous le tableau : plus lisible et pas de hauteur
+     d'iframe qui s'effondre faute de conteneur avec une hauteur définie. */
   .grid.has-preview .preview{
-    position: static;
-    height: auto;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    height: 100dvh;
+    z-index: 1900;
+    border-radius: 0;
+    align-self: auto;
   }
+  .grid.has-preview .preview .pane{
+    height: 100%;
+  }
+  .pane-head{
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+  .ph-actions .btn span,
+  .ph-actions .btn i{ font-size: 1rem; }
+  #pvClose{
+    min-width: 40px; min-height: 40px;
+  }
+  .pane-body{
+    height: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  body.preview-open{
+    overflow: hidden;
+  }
+}
+
+/* ---- #docsTable : largeurs de colonnes (ordre réel, remplace les règles
+   précédentes qui avaient dérivé au fil des évolutions du tableau) ---- */
+#docsTable th:nth-child(1), #docsTable td:nth-child(1){ width: 64px; }   /* ID */
+#docsTable th:nth-child(2), #docsTable td:nth-child(2){ width: 150px; white-space: normal; } /* Type (+ type de facture) */
+#docsTable th:nth-child(3), #docsTable td:nth-child(3){ width: auto; }   /* Nom du fichier */
+
+.type-chips{ display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+#docsTable th:nth-child(4), #docsTable td:nth-child(4){ width: 150px; }  /* Déposé par */
+#docsTable th:nth-child(5), #docsTable td:nth-child(5){ width: 140px; }  /* Déposé le */
+#docsTable th:nth-child(6), #docsTable td:nth-child(6){ width: 70px; }   /* OCR */
+#docsTable th:nth-child(7), #docsTable td:nth-child(7){ width: 48px; text-align: center; } /* Lié à une transaction bancaire */
+#docsTable th:nth-child(8), #docsTable td:nth-child(8){ width: 64px; text-align: right; }  /* Actions */
+
+@media (max-width: 992px){
+  #docsTable th:nth-child(4), #docsTable td:nth-child(4){ width: 110px; }
+  #docsTable th:nth-child(5), #docsTable td:nth-child(5){ width: 120px; }
+}
+@media (max-width: 768px){
+  #docsTable th:nth-child(4), #docsTable td:nth-child(4){ display: none; } /* Déposé par masqué, priorité au nom */
+}
+
+/* ---- Pagination DataTables : espacée et centrée, plus "collée" en bas à droite ---- */
+.table-card .dataTables_wrapper{
+  padding: 6px 6px 18px;
+}
+.table-card .dataTables_wrapper .row:has(.dataTables_paginate){
+  margin-top: 8px;
+  padding: 16px 10px 4px;
+  border-top: 1px solid var(--stroke);
+  align-items: center;
+}
+.dataTables_wrapper .dataTables_info{
+  color: var(--muted);
+  font-size: .85rem;
+  padding-top: 4px !important;
+  white-space: normal;
+}
+.dataTables_wrapper .dataTables_paginate{
+  padding-top: 0 !important;
+}
+.dataTables_wrapper .dataTables_paginate .pagination{
+  margin: 0;
+  gap: 4px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.dataTables_wrapper .dataTables_paginate .page-link{
+  border: none;
+  border-radius: 10px;
+  color: var(--text);
+  padding: 6px 13px;
+  background: transparent;
+  font-weight: 500;
+}
+.dataTables_wrapper .dataTables_paginate .page-item .page-link:hover{
+  background: #eef2ff;
+  color: var(--brand);
+}
+.dataTables_wrapper .dataTables_paginate .page-item.disabled .page-link{
+  color: #c3cbd6;
+  background: transparent;
+}
+.dataTables_wrapper .dataTables_paginate .page-item.active .page-link{
+  background: var(--brand);
+  color: #fff;
+  box-shadow: none;
+}
+@media (max-width: 640px){
+  .dataTables_wrapper .dataTables_paginate .pagination{ justify-content: center; }
+  .dataTables_wrapper .dataTables_info{ text-align: center; }
 }

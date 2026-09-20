@@ -124,28 +124,29 @@
 
   // ---------- DataTable ----------
   let dt;
-  const OCR_COL_INDEX  = 7; // colonne "__OCR_TEXT__" (cachée mais searchable)
-  const META_COL_INDEX = 8; // colonne "__METADATA__" (cachée mais searchable)
+  const OCR_COL_INDEX  = 8; // colonne "__OCR_TEXT__" (cachée mais searchable)
+  const META_COL_INDEX = 9; // colonne "__METADATA__" (cachée mais searchable)
 
   function initTable() {
     dt = window.jQuery('#docsTable').DataTable({
     paging: true,
     pageLength: 25,
     lengthChange: false,
-    pagingType: 'simple',
+    pagingType: 'simple_numbers',
     order: [[4, 'desc']], // 4 = "Déposé le"
     autoWidth: false,
     language: { url: "https://cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json" },
     columnDefs: [
       { targets: 0, width: 70 },    // ID
-      { targets: 1, width: 120 },   // Type
+      { targets: 1, width: 150 },   // Type (+ type de facture)
       { targets: 2, width: null },  // Nom
       { targets: 3, width: 160 },   // Déposé par
       { targets: 4, width: 148 },   // Date
       { targets: 5, width: 78 },    // OCR
-      { targets: 6, orderable:false, searchable:false, width:64 }, // Actions
-      { targets: 7, visible:false, searchable:true }, // __OCR_TEXT__
-      { targets: 8, visible:false, searchable:true }  // __METADATA__
+      { targets: 6, orderable:false, searchable:false, width:48 }, // Lié à une transaction
+      { targets: 7, orderable:false, searchable:false, width:64 }, // Actions
+      { targets: 8, visible:false, searchable:true }, // __OCR_TEXT__
+      { targets: 9, visible:false, searchable:true }  // __METADATA__
     ],
     dom: 'rtip'
   });
@@ -204,14 +205,91 @@ function hidePreview(){
   const grid  = document.getElementById('grid');
   const prev  = document.getElementById('preview');
   const frame = document.getElementById('pvFrame');
+  const pane  = prev.querySelector('.pane');
 
-  // petite anim inverse si tu as gardé la transition CSS
-  prev.querySelector('.pane')?.classList.add('closing');
-  // on coupe directement pour rester simple et snappy :
-  frame.src = '';                      // libère l’iframe
-  prev.classList.add('is-hidden');     // masque la colonne preview
-  grid.classList.remove('has-preview'); // 👉 la table repasse en 100%
+  if (prev.classList.contains('is-hidden')) return; // déjà fermée
+
+  // Déclenche la transition de sortie (le CSS ramène .pane à opacity:0 / translaté)
+  grid.classList.remove('has-preview');
+  document.body.classList.remove('preview-open');
+
+  const finalize = () => {
+    frame.src = '';                    // libère l'iframe
+    prev.classList.add('is-hidden');   // masque la colonne preview une fois l'anim terminée
+  };
+
+  if (pane) {
+    let done = false;
+    const onEnd = (e) => {
+      if (e.target !== pane) return;
+      done = true;
+      pane.removeEventListener('transitionend', onEnd);
+      finalize();
+    };
+    pane.addEventListener('transitionend', onEnd);
+    // Filet de sécurité si l'event ne se déclenche pas (reduced-motion, etc.)
+    setTimeout(() => { if (!done) { pane.removeEventListener('transitionend', onEnd); finalize(); } }, 320);
+  } else {
+    finalize();
+  }
 }
+
+
+  // ---------- Zoom de l'aperçu (boutons + pincement trackpad) ----------
+  let pvZoom = 1;
+  let pvGestureStart = 1;
+
+  function setPvZoom(z) {
+    pvZoom = Math.min(4, Math.max(0.25, z));
+    const frame = document.getElementById('pvFrame');
+    if (frame) {
+      frame.style.transformOrigin = 'top left';
+      frame.style.transform = `scale(${pvZoom})`;
+    }
+    const label = document.getElementById('pvZoomLabel');
+    if (label) label.textContent = `${Math.round(pvZoom * 100)}%`;
+  }
+
+  // Sur un contenu même-origine (image, texte…), on écoute aussi dans l'iframe
+  // elle-même : sans ça, un pincement fait directement au-dessus du document
+  // n'atteint jamais le conteneur parent (l'iframe capte ses propres events).
+  function wireInnerPvZoom(frame) {
+    try {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      doc.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey) return; // pincement trackpad ou Ctrl+molette
+        e.preventDefault();
+        setPvZoom(pvZoom - e.deltaY * 0.01);
+      }, { passive: false });
+      doc.addEventListener('gesturestart', (e) => { e.preventDefault(); pvGestureStart = pvZoom; });
+      doc.addEventListener('gesturechange', (e) => { e.preventDefault(); setPvZoom(pvGestureStart * e.scale); });
+    } catch (err) {
+      // Contenu non accessible (ex. lecteur PDF natif) : son propre zoom prend le relais.
+    }
+  }
+
+  function initPreviewZoom() {
+    const paneBody = document.querySelector('#preview .pane-body');
+    const frame = document.getElementById('pvFrame');
+
+    document.getElementById('pvZoomIn')?.addEventListener('click', () => setPvZoom(pvZoom + 0.1));
+    document.getElementById('pvZoomOut')?.addEventListener('click', () => setPvZoom(pvZoom - 0.1));
+    document.getElementById('pvZoomReset')?.addEventListener('click', () => setPvZoom(1));
+
+    // Pincement trackpad (Chrome/Firefox/Edge envoient un wheel + ctrlKey)
+    paneBody?.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      setPvZoom(pvZoom - e.deltaY * 0.01);
+    }, { passive: false });
+
+    // Pincement natif (Safari)
+    paneBody?.addEventListener('gesturestart', (e) => { e.preventDefault(); pvGestureStart = pvZoom; });
+    paneBody?.addEventListener('gesturechange', (e) => { e.preventDefault(); setPvZoom(pvGestureStart * e.scale); });
+
+    frame?.addEventListener('load', () => wireInnerPvZoom(frame));
+  }
 
 
   // ---------- Omnibar (UI & bindings) ----------
@@ -227,10 +305,26 @@ function hidePreview(){
       bar.setAttribute('aria-expanded', String(!expanded));
       panel?.classList.toggle('open', !expanded);
     });
+    // accessibilité clavier (Entrée/Espace) quand la barre elle-même est focus
+    bar?.addEventListener('keydown', (e) => {
+      if (e.target !== bar) return; // ne pas intercepter la saisie dans l'input
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        bar.click();
+      }
+    });
 
-    // texte de recherche
+    // texte de recherche : filtre en direct à chaque frappe
     input?.addEventListener('input', (e) => {
       STATE.term = normalizeText(e.target.value);
+      dt.draw();
+    });
+    // Entrée dans le champ : lance/confirme la recherche sans rien soumettre
+    input?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      e.stopPropagation();
+      STATE.term = normalizeText(input.value);
       dt.draw();
     });
 
@@ -322,7 +416,66 @@ function hidePreview(){
       renderChips();
     });
 
+    // Restaure la recherche / les filtres / la pagination si on revient
+    // depuis la fiche d'un document (bouton "Fermer" ou action "Voir").
+    restoreListState(fp);
+  }
 
+  const LIST_STATE_KEY = 'documentsListState';
+
+  // Appelée juste avant de naviguer vers document.php
+  function saveListState() {
+    try {
+      const page = dt ? dt.page() : 0;
+      sessionStorage.setItem(LIST_STATE_KEY, JSON.stringify({
+        term: $('#omniInput')?.value || '',
+        type: $('#fltType')?.value || '',
+        deposant: $('#fltDeposant')?.value || '',
+        unread: !!$('#fltUnread')?.checked,
+        dateFrom: STATE.from ? STATE.from.toISOString() : null,
+        dateTo: STATE.to ? STATE.to.toISOString() : null,
+        page
+      }));
+    } catch { /* sessionStorage indisponible : tant pis, pas bloquant */ }
+  }
+
+  // Appelée au chargement de documents.php pour ré-appliquer l'état précédent
+  function restoreListState(fp) {
+    let s;
+    try {
+      const raw = sessionStorage.getItem(LIST_STATE_KEY);
+      if (!raw) return;
+      s = JSON.parse(raw);
+    } catch { return; }
+    if (!s) return;
+
+    const input = $('#omniInput');
+    const fltTypeEl = $('#fltType');
+    const fltDeposantEl = $('#fltDeposant');
+    const fltUnreadEl = $('#fltUnread');
+
+    if (s.term) { if (input) input.value = s.term; STATE.term = normalizeText(s.term); }
+    if (s.type) { if (fltTypeEl) fltTypeEl.value = s.type; STATE.type = normalizeText(s.type); }
+    if (s.deposant) { if (fltDeposantEl) fltDeposantEl.value = s.deposant; STATE.deposant = normalizeText(s.deposant); }
+    if (s.unread) { if (fltUnreadEl) fltUnreadEl.checked = true; STATE.unreadOnly = true; }
+    if (s.dateFrom || s.dateTo) {
+      const dates = [s.dateFrom ? new Date(s.dateFrom) : null, s.dateTo ? new Date(s.dateTo) : null].filter(Boolean);
+      if (fp?.setDate) fp.setDate(dates, true); // déclenche onChange -> STATE.from/to + dt.draw()
+    }
+
+    const hasActiveFilters = !!(s.term || s.type || s.deposant || s.unread || s.dateFrom || s.dateTo);
+    if (hasActiveFilters) {
+      $('#omniBar')?.setAttribute('aria-expanded', 'true');
+      $('#omniPanel')?.classList.add('open');
+    }
+
+    dt.draw();
+    renderChips();
+
+    if (typeof s.page === 'number' && s.page > 0) {
+      const maxPage = Math.max(0, (dt.page.info().pages || 1) - 1);
+      dt.page(Math.min(s.page, maxPage)).draw(false);
+    }
   }
 
 
@@ -382,6 +535,17 @@ function renderChips() {
     hidePreview();
   });
 
+  // fermeture en cliquant ailleurs sur la page
+  document.addEventListener('click', (e) => {
+    const prev = document.getElementById('preview');
+    if (!prev || prev.classList.contains('is-hidden')) return;
+    if (e.target.closest('#preview')) return;               // clic dans l'aperçu lui-même
+    if (e.target.closest('#docsTable tbody tr')) return;     // une ligne : ouvre/actualise déjà l'aperçu
+    if (e.target.closest('.action-toggle, #floatingMenu')) return; // menu contextuel ⋮
+    if (e.target.closest('#addModal')) return;               // modale d'ajout de document
+    hidePreview();
+  });
+
 
     // menu 3 points flottant
     const floating = $('#floatingMenu'), actionList = $('#actionList');
@@ -415,7 +579,7 @@ function renderChips() {
       const a = e.target.closest('.action'); if (!a || !currentTr) return;
       const action = a.dataset.action;
       const id = currentTr.dataset.id, file = currentTr.dataset.file, name = currentTr.dataset.name;
-      if (action === 'view')       window.location.href = `document.php?id=${encodeURIComponent(id)}`;
+      if (action === 'view')       { saveListState(); window.location.href = `document.php?id=${encodeURIComponent(id)}`; }
       else if (action === 'download') downloadFile(file, name);
       else if (action === 'delete')   deleteDoc(id, currentTr);
       else if (action === 'ocr')      relanceOCR(id, file);
@@ -435,13 +599,14 @@ function showPreviewForRow(tr){
 
     document.getElementById('pvName').textContent = name || '(sans nom)';
     document.getElementById('pvInfo').textContent = info;
+    setPvZoom(1); // repart à 100% à chaque nouveau document
 
     // actions barre
     const pvOpen     = document.getElementById('pvOpen');
     const pvDownload = document.getElementById('pvDownload');
 
     if (pvOpen) {
-      pvOpen.onclick = () => { window.location.href = `document.php?id=${encodeURIComponent(docId)}`; };
+      pvOpen.onclick = () => { saveListState(); window.location.href = `document.php?id=${encodeURIComponent(docId)}`; };
       pvOpen.disabled = false;
     }
     if (pvDownload) {
@@ -473,8 +638,17 @@ function showPreviewForRow(tr){
       frame.src = file ? (file.startsWith('/') ? file : '/' + file) : '';
     }
 
+    const wasHidden = prev?.classList.contains('is-hidden');
     prev?.classList.remove('is-hidden');
-    grid?.classList.add('has-preview');
+    document.body.classList.add('preview-open');
+    if (wasHidden) {
+      // Force un reflow avant d'ajouter la classe qui déclenche la transition
+      // d'entrée, sinon le navigateur applique l'état final sans animer.
+      void prev?.offsetHeight;
+      requestAnimationFrame(() => requestAnimationFrame(() => grid?.classList.add('has-preview')));
+    } else {
+      grid?.classList.add('has-preview'); // déjà ouverte : on ne rejoue pas l'anim, juste le contenu change
+    }
   }
 
 
@@ -758,13 +932,17 @@ function showPreviewForRow(tr){
 
   // ---------- boot ----------
   const onReady = (fn) => (document.readyState !== 'loading') ? fn() : document.addEventListener('DOMContentLoaded', fn);
+  // Une init qui plante ne doit pas empêcher les suivantes de s'exécuter
+  // (sinon un souci isolé, ex. dans initUpload, casse aussi le menu ⋮ ou la recherche).
+  const safeInit = (fn) => { try { fn(); } catch (err) { console.error(`[documents.js] ${fn.name || 'init'} a échoué:`, err); } };
   onReady(() => {
-    initTable();
-    initOmni();
-    initTableUX();
-    initUpload();
-    initBulk();
-    mountGSAP();
+    safeInit(initTable);
+    safeInit(initOmni);
+    safeInit(initTableUX);
+    safeInit(initPreviewZoom);
+    safeInit(initUpload);
+    safeInit(initBulk);
+    safeInit(mountGSAP);
 
     // Auto-activate "Non lus" si présent dans l’URL
     const qs = new URLSearchParams(location.search);

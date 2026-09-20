@@ -6,6 +6,9 @@ require_once 'ocr_helpers.php';
 
 $userId  = (int)($_SESSION['user_id'] ?? 0);
 $isAdmin = (($_SESSION['user_right'] ?? '') === 'admin');
+
+require_once 'facture_categories.php';
+
 /* -------- DATA SOURCES -------- */
 $types = $conn->query("SELECT id,type_name FROM document_types WHERE is_active=1 ORDER BY type_name")->fetch_all(MYSQLI_ASSOC);
 
@@ -145,6 +148,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
   }
 
+  $typeNameStmt = $conn->prepare("SELECT type_name FROM document_types WHERE id = ? LIMIT 1");
+  $typeNameStmt->bind_param('i', $docType);
+  $typeNameStmt->execute();
+  $typeNameRow = $typeNameStmt->get_result()->fetch_assoc();
+  $typeNameStmt->close();
+  $isFactureType = $typeNameRow && mb_strtolower(trim($typeNameRow['type_name'] ?? '')) === 'facture';
+
+  $metadatasJson = null;
+  if ($isFactureType) {
+    $factureCategorie = trim($_POST['facture_type_categorie'] ?? '');
+    if ($factureCategorie !== '' && in_array($factureCategorie, FACTURE_CATEGORIES, true)) {
+      $metadatasJson = json_encode(['type_facture' => $factureCategorie], JSON_UNESCAPED_UNICODE);
+    }
+  }
+
   $selectedApartments = $isAdmin
     ? array_map('intval', (array)($_POST['apartments'] ?? []))
     : $userApartmentIds;
@@ -174,11 +192,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect_with_flash('error', 'Erreur', "Échec lors de l'enregistrement du document.");
   }
   try {
-    $stmt = $conn->prepare("INSERT INTO documents (original_file_name, server_file_name, sha256, deposit_date, user_id, file_type) VALUES (?,?,?,NOW(),?,?)");
+    $stmt = $conn->prepare("INSERT INTO documents (original_file_name, server_file_name, sha256, deposit_date, user_id, file_type, metadatas) VALUES (?,?,?,NOW(),?,?,?)");
     if (!$stmt) {
       throw new RuntimeException('Prepare document insert failed: ' . $conn->error);
     }
-    $stmt->bind_param('sssii', $original, $server, $sha256, $userId, $docType);
+    $stmt->bind_param('sssiis', $original, $server, $sha256, $userId, $docType, $metadatasJson);
     if (!$stmt->execute()) {
       throw new RuntimeException('Insert document failed: ' . $stmt->error);
     }
@@ -247,7 +265,8 @@ $isDeleted = 0;
 $q = $conn->prepare("
 SELECT d.id, d.original_file_name, d.server_file_name, d.deposit_date, d.ocr_text, d.metadatas,
        dt.type_name AS file_type, u.username AS deposer,
-       CASE WHEN v.document_id IS NULL THEN 0 ELSE 1 END AS is_read
+       CASE WHEN v.document_id IS NULL THEN 0 ELSE 1 END AS is_read,
+       COALESCE(bt.tx_count, 0) AS tx_count
 FROM (
   SELECT MAX(d.id) AS id
   FROM documents d
@@ -260,6 +279,12 @@ JOIN documents d ON d.id = pick.id
 JOIN users u ON u.id = d.user_id
 JOIN document_types dt ON dt.id = d.file_type
 LEFT JOIN user_document_views v ON v.document_id = d.id AND v.user_id = ?
+LEFT JOIN (
+  SELECT doc_id, COUNT(*) AS tx_count
+  FROM bank_transactions
+  WHERE doc_id IS NOT NULL
+  GROUP BY doc_id
+) bt ON bt.doc_id = d.id
 ORDER BY d.deposit_date DESC
 ");
 $q->bind_param('iii', $userId, $isDeleted, $userId);
@@ -284,6 +309,7 @@ unset($_SESSION['flash']);
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="css/flatpickr-theme.css">
   <script>
     // Compat legacy: certains scripts attendent un global `output(...)`
     window.output = window.output || function(){};
@@ -291,9 +317,10 @@ unset($_SESSION['flash']);
     var output = window.output;
   </script>
   <script src="https://cdn.jsdelivr.net/npm/flatpickr" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/fr.js" defer></script>
 
   <!-- Page CSS -->
-  <link rel="stylesheet" href="css/documents.css">
+  <link rel="stylesheet" href="css/documents.css?v=<?= @filemtime(__DIR__.'/css/documents.css') ?: time() ?>">
   <!-- GSAP (optionnel) -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 </head>
@@ -307,11 +334,11 @@ unset($_SESSION['flash']);
   </div>
   <!-- OMNIBAR (recherche + filtres) -->
     <section class="omni card mb-3">
-    <button id="omniBar" class="omni-bar" type="button" aria-expanded="false">
+    <div id="omniBar" class="omni-bar" role="button" tabindex="0" aria-expanded="false">
         <i class="fa-solid fa-magnifying-glass"></i>
         <input id="omniInput" class="omni-input" type="text" placeholder="Rechercher (nom, type, auteur, texte OCR…)" autocomplete="off">
         <span class="omni-caret"><i class="fa-solid fa-chevron-down"></i></span>
-    </button>
+    </div>
 
     <div id="omniPanel" class="omni-panel">
         <div class="filters-grid">
@@ -380,6 +407,7 @@ unset($_SESSION['flash']);
               <th>Déposé par</th>
               <th>Déposé le</th>
               <th>OCR</th>
+              <th class="text-center" title="Lié à une transaction bancaire"><i class="fa-solid fa-building-columns"></i></th>
               <th>Actions</th>
               <th>__OCR_TEXT__</th><!-- colonne cachée mais searchable -->
               <th>__METADATA__</th><!-- colonne cachée mais searchable -->
@@ -396,16 +424,36 @@ unset($_SESSION['flash']);
               data-date="<?= htmlspecialchars($d['deposit_date']); ?>"
               data-read="<?= (int)$d['is_read']; ?>"
             >
+              <?php
+                $metaArr = [];
+                if (!empty($d['metadatas'])) {
+                  $tmp = json_decode($d['metadatas'], true);
+                  if (is_array($tmp)) $metaArr = $tmp;
+                }
+                $typeFacture = is_string($metaArr['type_facture'] ?? null) ? $metaArr['type_facture'] : '';
+              ?>
               <td><?= (int)$d['id']; ?></td>
-              <td><span class="chip"><?= htmlspecialchars($d['file_type']); ?></span></td>
+              <td class="col-type">
+                <div class="type-chips">
+                  <span class="chip"><?= htmlspecialchars($d['file_type']); ?></span>
+                  <?php if ($typeFacture !== ''): ?>
+                  <span class="chip chip-sub"><?= htmlspecialchars($typeFacture); ?></span>
+                  <?php endif; ?>
+                </div>
+              </td>
               <td class="truncate" title="<?= htmlspecialchars($d['original_file_name']); ?>">
                 <?= htmlspecialchars($d['original_file_name']); ?>
               </td>
               <td><?= htmlspecialchars($d['deposer']); ?></td>
-              <td title="<?= htmlspecialchars($d['deposit_date']); ?>">
+              <td title="<?= htmlspecialchars($d['deposit_date']); ?>" data-order="<?= strtotime($d['deposit_date']); ?>">
                 <?= htmlspecialchars(DateTime::createFromFormat('Y-m-d H:i:s',$d['deposit_date'])->format('d/m/Y H:i')); ?>
               </td>
               <td><?= $ocrOk ? '<span class="badge bg-success">OK</span>' : '<span class="badge bg-secondary">—</span>'; ?></td>
+              <td class="text-center">
+                <?php if (!empty($d['tx_count'])): ?>
+                <i class="fa-solid fa-building-columns text-primary" title="Lié à <?= (int)$d['tx_count']; ?> transaction(s) bancaire(s)"></i>
+                <?php endif; ?>
+              </td>
               <td class="col-actions text-end">
                 <button class="btn btn-sm btn-light action-toggle" data-id="<?= (int)$d['id']; ?>">
                   <i class="fas fa-ellipsis-v"></i>
@@ -413,17 +461,15 @@ unset($_SESSION['flash']);
               </td>
               <td class="ocr-hidden"><?= htmlspecialchars(mb_substr($d['ocr_text'] ?? '', 0, 20000)); ?></td>
               <?php
-                $metaText = '';
-                if (!empty($d['metadatas'])) {
-                  $metaArr = json_decode($d['metadatas'], true);
-                  if (is_array($metaArr)) {
-                    $bits = [];
-                    foreach ($metaArr as $mf) {
-                      if (is_array($mf)) $bits[] = trim(($mf['label'] ?? '').' '.($mf['value'] ?? ''));
-                    }
-                    $metaText = implode(' ', $bits);
+                $bits = [];
+                foreach ($metaArr as $mk => $mf) {
+                  if (is_array($mf)) {
+                    $bits[] = trim(($mf['label'] ?? '').' '.($mf['value'] ?? ''));
+                  } elseif (is_scalar($mf)) {
+                    $bits[] = trim($mk.' '.$mf);
                   }
                 }
+                $metaText = implode(' ', $bits);
               ?>
               <td class="meta-hidden"><?= htmlspecialchars($metaText); ?></td>
             </tr>
@@ -579,6 +625,15 @@ unset($_SESSION['flash']);
 
           <!-- Facture -->
           <div id="facture_section" class="mb-2 d-none">
+            <div class="mb-2">
+              <label class="form-label small mb-1" for="facture_type_categorie">Type de facture</label>
+              <select class="form-select form-select-sm" id="facture_type_categorie" name="facture_type_categorie">
+                <option value="">Sélectionnez…</option>
+                <?php foreach (FACTURE_CATEGORIES as $cat): ?>
+                <option value="<?= htmlspecialchars($cat); ?>"><?= htmlspecialchars($cat); ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
             <div class="form-check form-switch">
               <input class="form-check-input" type="checkbox" id="imputer_copro" name="facture_option">
               <label class="form-check-label" for="imputer_copro">Imputer à la copropriété</label>
@@ -621,7 +676,7 @@ unset($_SESSION['flash']);
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js" defer></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
-<script src="js/documents.js" defer></script>
+<script src="js/documents.js?v=<?= @filemtime(__DIR__.'/js/documents.js') ?: time() ?>" defer></script>
 <?php if (!empty($flash)): ?>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
