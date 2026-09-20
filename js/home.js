@@ -525,7 +525,7 @@
       document.body.appendChild(fab);
       fab.addEventListener('click', () => {
         if (!isEditing) setEditing(true);
-        openWidgetStore();
+        (WidgetBoard.openWidgetStore || openWidgetStore)();
       });
 
       board.addEventListener('dragstart', onDragStart);
@@ -957,8 +957,9 @@
       }
     }
 
-    return { init };
+    return { init, defs, currentLayout, setEditing, openWidgetStore };
   })();
+  window.WidgetBoard = WidgetBoard;
 
   /* -----------------------------
    * Modal Évènement + dropzone

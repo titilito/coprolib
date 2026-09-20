@@ -27,3 +27,4 @@ logs/
 # Divers
 *.log
 .DS_Store
+log.txt
