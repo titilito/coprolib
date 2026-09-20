@@ -254,6 +254,36 @@ function initSignatureFlow(){
     });
   }
 
+  // ----- Type de facture (auto-save) -----
+  function initFactureType(){
+    const sel = $('#wow-facture-type');
+    const status = $('#wow-facture-type-status');
+    if (!sel) return;
+
+    sel.addEventListener('change', async () => {
+      status && (status.textContent = 'Enregistrement…');
+      try {
+        const fd = new FormData();
+        fd.append('document_id', DOC.id);
+        fd.append('type_facture', sel.value);
+        const r = await fetch('update_facture_type.php', { method:'POST', body: fd });
+        const j = await r.json().catch(() => ({success:false}));
+        if (j && j.success) {
+          status && (status.textContent = 'Enregistré');
+          toast('success','Type de facture enregistré');
+        } else {
+          status && (status.textContent = 'Échec');
+          alertSwal('error','Erreur', j?.message || "Impossible d'enregistrer.");
+        }
+      } catch {
+        status && (status.textContent = 'Échec');
+        alertSwal('error','Erreur réseau', "Impossible d'enregistrer.");
+      } finally {
+        setTimeout(() => { if (status) status.textContent = ''; }, 2000);
+      }
+    });
+  }
+
   // ----- Metadata inline edit -----
   function initMeta(){
     const form = $('#wow-meta-form');
@@ -407,12 +437,15 @@ function initSignatureFlow(){
 
   // ----- Boot -----
   const ready = (fn)=> document.readyState !== 'loading' ? fn() : document.addEventListener('DOMContentLoaded', fn);
+  // Une init qui plante ne doit pas empêcher les suivantes de s'exécuter.
+  const safeInit = (fn) => { try { fn(); } catch (err) { console.error(`[document.js] ${fn.name || 'init'} a échoué:`, err); } };
   ready(() => {
-    initHead();
-    initSignatureFlow();
-    initTabs();
-    initMeta();
-    initViewer();
-    initFab();
+    safeInit(initHead);
+    safeInit(initSignatureFlow);
+    safeInit(initTabs);
+    safeInit(initMeta);
+    safeInit(initFactureType);
+    safeInit(initViewer);
+    safeInit(initFab);
   });
 })();

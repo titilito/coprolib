@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 if (empty($_SESSION['user_id'])) { header('Location: login.php'); exit; }
 
 require_once 'db.php';
+require_once 'facture_categories.php';
 
 $userId   = (int)($_SESSION['user_id'] ?? 0);
 $isAdmin  = ($_SESSION['user_right'] ?? '') === 'admin';
@@ -55,6 +56,9 @@ if (!empty($doc['metadatas'])) {
   if (is_array($tmp)) $metas = $tmp;
 }
 
+$isFacture   = mb_strtolower(trim($doc['type_name'] ?? '')) === 'facture';
+$typeFacture = $metas['type_facture'] ?? '';
+
 /* --- Boot pour le JS --- */
 $BOOT = [
   'DOC' => [
@@ -87,10 +91,11 @@ $BOOT = [
 
   <!-- Flatpickr (datepicker pour métadonnées si tu en ajoutes) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="css/flatpickr-theme.css">
   <!-- SweetAlert2 -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <!-- CSS page -->
-  <link rel="stylesheet" href="css/document.css">
+  <link rel="stylesheet" href="css/document.css?v=<?= @filemtime(__DIR__.'/css/document.css') ?: time() ?>">
   
 </head>
 <body class="with-fixed-header">
@@ -130,6 +135,7 @@ $BOOT = [
         <button id="wow-btn-ocr" class="wow-btn wow-btn--ghost"><i class="fa-regular fa-arrows-rotate"></i><span>OCR</span></button>
         <button id="wow-btn-delete" class="wow-btn wow-btn--danger" title="Supprimer"><i class="fa-regular fa-trash-can"></i></button>
       <?php endif; ?>
+      <a href="documents.php" id="wow-btn-close" class="wow-btn wow-btn--ghost" title="Fermer et revenir à la liste"><i class="fa-regular fa-xmark"></i><span>Fermer</span></a>
     </div>
   </section>
 
@@ -193,6 +199,20 @@ $BOOT = [
           <div class="wow-kv"><div class="k">Type</div><div class="v"><span class="wow-chip"><?= htmlspecialchars($doc['type_name']) ?></span></div></div>
           <div class="wow-kv"><div class="k">Déposé par</div><div class="v ellipsis"><?= htmlspecialchars($doc['deposer']) ?></div></div>
           <div class="wow-kv"><div class="k">Déposé le</div><div class="v"><?= htmlspecialchars(DateTime::createFromFormat('Y-m-d H:i:s',$doc['deposit_date'])->format('d/m/Y H:i')) ?></div></div>
+          <?php if ($isFacture): ?>
+          <div class="wow-kv">
+            <div class="k">Type de facture</div>
+            <div class="v">
+              <select id="wow-facture-type" class="form-select form-select-sm" style="max-width:240px;">
+                <option value="">Non défini</option>
+                <?php foreach (FACTURE_CATEGORIES as $cat): ?>
+                  <option value="<?= htmlspecialchars($cat) ?>" <?= $typeFacture === $cat ? 'selected' : '' ?>><?= htmlspecialchars($cat) ?></option>
+                <?php endforeach; ?>
+              </select>
+              <span id="wow-facture-type-status" class="text-muted small ms-2"></span>
+            </div>
+          </div>
+          <?php endif; ?>
         </div>
 
         <!-- METADATA (édition inline) -->
@@ -280,6 +300,6 @@ $BOOT = [
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr" defer></script>
 <!-- JS page -->
-<script src="js/document.js" defer></script>
+<script src="js/document.js?v=<?= @filemtime(__DIR__.'/js/document.js') ?: time() ?>" defer></script>
 
 <?php include 'footer.php'; ?>
