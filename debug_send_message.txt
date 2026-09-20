@@ -1,0 +1,6 @@
+Array
+(
+    [title] => test
+    [content] => test
+    [users] => 2
+)

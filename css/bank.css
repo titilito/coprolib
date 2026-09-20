@@ -1,0 +1,43 @@
+/* ===== Bank detail ===== */
+
+/* Bandeau */
+.bank-hero{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:1.1rem 1.2rem;
+}
+.bank-hero .bh-line{ display:flex; align-items:center; gap:.5rem; }
+.bank-hero .bh-amount{ font-size: clamp(1.6rem, 3.2vw, 2.2rem); font-weight: 800; line-height:1; }
+.bank-hero .bh-amount small{ font-weight:600; color: var(--muted,#6b7280); }
+.bank-hero .bh-sub{ margin-top:.2rem; }
+
+.bank-hero .ring-wrap{ position:relative; width:76px; height:76px; }
+.ring{ width:76px; height:76px; transform: rotate(-90deg); }
+.ring-bg{ fill:none; stroke: var(--stroke,#e5e7eb); stroke-width:4; opacity:.7; }
+.ring-fg{ fill:none; stroke: var(--brand,#10b4b4); stroke-width:4; stroke-linecap:round; transition: stroke-dasharray .4s ease; }
+.ring-text{ position:absolute; inset:0; display:grid; place-items:center; font-weight:700; font-size:.9rem; }
+
+.bank-hero-right{ display:flex; align-items:center; gap:12px; }
+
+/* Grid */
+.bank-grid{
+  display:grid; grid-template-columns: 280px 1fr; gap:14px; margin-top:14px;
+}
+@media (max-width: 992px){
+  .bank-grid{ grid-template-columns: 1fr; }
+}
+
+/* Filtres */
+.bank-filters .card-bd{ padding-top: .9rem; }
+.bank-filters .input-group-text{ background: var(--panel-2,#f7f9fc); }
+
+/* Tableau */
+#bankTable tbody td .btn.btn-xs{ --bs-btn-padding-y: .1rem; --bs-btn-padding-x: .3rem; --bs-btn-font-size: .75rem; }
+
+/* Micro-hover lignes */
+#bankTable tbody tr:hover{ background: color-mix(in srgb, var(--brand,#10b4b4) 5%, transparent); }
+
+/* Palette */
+.text-success{ color: #0a8f6c !important; }
+.text-danger{ color: #c34040 !important; }
+
+.bank-table.card-ios { overflow: visible; }

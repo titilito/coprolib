@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-mail Automatique Co-propriété</title>
+    <style>
+        body {
+            font-family: 'Helvetica', Arial, sans-serif;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 0;
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+        .email-wrapper {
+            width: 100%;
+            background-color: #f9f9f9;
+            padding: 40px 0;
+        }
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .email-header {
+            background-color: #2E3B4E;
+            padding: 20px;
+            text-align: center;
+            color: #ffffff;
+        }
+        .email-header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: normal;
+        }
+        .email-body {
+            padding: 20px 30px;
+            color: #333333;
+            line-height: 1.6;
+            font-size: 16px;
+        }
+        .email-body h2 {
+            font-size: 20px;
+            color: #2E3B4E;
+        }
+        .email-body p {
+            margin: 10px 0;
+        }
+        .email-button {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .email-button a {
+            background-color: #5CB85C;
+            color: #ffffff;
+            padding: 12px 24px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 16px;
+        }
+        .email-footer {
+            background-color: #2E3B4E;
+            color: #ffffff;
+            padding: 15px;
+            text-align: center;
+            font-size: 12px;
+        }
+        .email-footer p {
+            margin: 0;
+            color: #cccccc;
+        }
+        .email-footer a {
+            color: #cccccc;
+            text-decoration: none;
+        }
+        .email-divider {
+            height: 1px;
+            background-color: #dddddd;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="email-wrapper">
+        <div class="email-container">
+            <div class="email-header">
+                <h1>{{subject}}</h1>
+            </div>
+            <div class="email-body">
+                <p>{{body}}</p>
+                <div class="email-button">
+                    <a href="http://192.168.1.100">Accéder à votre espace co-propriété</a>
+                </div>
+            </div>
+            <div class="email-footer">
+                <p>Ce message est généré automatiquement, merci de ne pas y répondre. Si vous avez des questions, veuillez contacter me contacter en <a href="mailto:thierry.hardrouyere@gmail.com" style="color: blue; text-decoration: underline;">cliquant ici</a></p>
+                <p><a href="http://192.168.1.100.com">http://192.168.1.100/</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,98 @@
+:root{
+  --bg: var(--bg, #f7f9fc);
+  --panel: var(--panel, #fff);
+  --panel-2: var(--panel-2, #f3f6fb);
+  --text: var(--text, #102131);
+  --muted: var(--muted, #516274);
+  --stroke: var(--stroke, rgba(0,0,0,.08));
+  --tone: var(--tone, rgba(0,0,0,.04));
+  --brand: var(--brand, #0fb7b7);
+  --brand-2: var(--brand-2, #77d4ff);
+  --radius: 16px;
+}
+.with-fixed-header{ padding-top: var(--header-h, 64px); }
+body{ font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans"; }
+
+/* HERO */
+.hero{ padding: clamp(28px, 5vw, 56px) 12px; }
+.hero .grid{ display:grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(20px,4vw,48px); align-items:center; }
+@media (max-width: 992px){ .hero .grid{ grid-template-columns: 1fr; } }
+.pill{ display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; font-weight:600; font-size:13px; color:var(--text); background: color-mix(in oklab, var(--brand) 10%, var(--panel-2)); border:1px solid var(--stroke); }
+.hero h1{ margin:14px 0 10px; font-size: clamp(28px,4.2vw,48px); line-height:1.05; font-weight:800; letter-spacing:-.02em; color:var(--text); }
+.lead{ color: var(--muted); font-size: clamp(16px,1.4vw,18px); }
+.gradient{ background: linear-gradient(90deg, var(--brand), var(--brand-2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+/* Visual */
+.visual{ position:relative; min-height:300px; }
+.orb{ position:absolute; width:160px; height:160px; border-radius:50%; filter: blur(14px); opacity:.55; mix-blend: screen; }
+.orb-1{ background: radial-gradient(circle at 30% 30%, var(--brand-2), transparent 60%); top:-10px; right:16%; }
+.orb-2{ background: radial-gradient(circle at 70% 70%, #a78bfa, transparent 60%); bottom:6%; right:0; }
+.orb-3{ background: radial-gradient(circle at 50% 50%, #f59e0b, transparent 60%); top:34%; left:12%; }
+.doccard{
+  position:absolute; inset:0; display:grid; place-items:center;
+}
+.doccard i{
+  font-size: 68px; color: var(--brand);
+  background: linear-gradient(170deg, var(--panel), var(--panel-2));
+  border:1px solid var(--stroke); border-radius: 28px; padding: 20px 26px;
+  box-shadow: 0 24px 64px rgba(0,0,0,.10);
+}
+
+/* LAYOUT */
+.content{ display:grid; grid-template-columns: 280px 1fr; gap: 20px; padding: 10px 12px 40px; }
+@media (max-width: 992px){ .content{ grid-template-columns: 1fr; } }
+
+.toc{
+  position: sticky; top: calc(var(--header-h, 64px) + 10px);
+  align-self: start;
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  border:1px solid var(--stroke); border-radius: 16px; padding: 12px;
+  height: fit-content;
+}
+.toc-head{ font-weight: 800; letter-spacing:-.01em; margin-bottom: 8px; }
+.toc nav{ display:flex; flex-direction: column; gap: 6px; }
+.toc a{ display:block; padding: 8px 10px; border-radius: 10px; text-decoration: none; color: var(--text); border:1px solid transparent; }
+.toc a.active{ background: var(--panel-2); border-color: var(--stroke); }
+.toc a:hover{ background: color-mix(in oklab, var(--brand) 10%, var(--panel-2)); }
+
+.doc .alert-tip{
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  border:1px solid var(--stroke); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px;
+  color: var(--muted); display:flex; align-items:center; gap:10px;
+}
+.doc .block{
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  border:1px solid var(--stroke); border-radius: 16px; padding: 18px; margin: 12px 0;
+}
+.doc h2{ font-weight: 800; letter-spacing:-.01em; margin-bottom: 6px; color: var(--text); }
+.bullets{ margin-left: 18px; }
+.bullets li{ margin: 6px 0; }
+
+.accept .hint{ margin-top: 8px; }
+
+/* Footer */
+.terms-footer{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding: 24px 12px 40px; color: var(--muted);
+}
+.terms-footer .links{ display:flex; gap:12px; flex-wrap: wrap; }
+.terms-footer a{ color: inherit; text-decoration: none; border-bottom: 1px dotted transparent; }
+.terms-footer a:hover{ border-bottom-color: currentColor; }
+
+/* About copro — élégant & dynamique (variables SCOPÉES à #about) */
+#terms{
+  --bg: #f7f9fc;
+  --panel: #ffffff;
+  --panel-2: #f3f6fb;
+  --text: #102131;
+  --muted: #516274;
+  --stroke: rgba(0,0,0,.08);
+  --tone: rgba(0,0,0,.04);
+  --brand: #0fb7b7;
+  --brand-2: #77d4ff;
+  --radius: 16px;
+}
+
+/* garde le reste tel quel */
+body { font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans"; }
+.with-fixed-header { padding-top: var(--header-h, 64px); }

@@ -1,0 +1,177 @@
+/* Style de la barre latérale */
+.sidebar {
+    background-color: #343a40;
+    height: 100vh;
+}
+
+.sidebar .nav-link {
+    color: #adb5bd;
+    font-weight: bold;
+}
+
+.sidebar .nav-link.active {
+    background-color: #007bff;
+    color: #fff;
+}
+
+.sidebar .nav-link:hover {
+    background-color: #0056b3;
+    color: #fff;
+}
+
+/* Style du contenu principal */
+.main-content {
+    background-color: #f4f6f9;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+/* Amélioration du calendrier */
+#calendar {
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    margin-top: 20px;
+}
+
+/* Cartes */
+.card {
+    margin-top: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Style des tableaux */
+.table {
+    margin-top: 20px;
+}
+
+/* ✅ Header avec effet premium */
+header.navbar {
+    background: #ffffff;
+    padding: 12px 20px;
+    border-bottom: 3px solid #007bff;
+    box-shadow: 0px 6px 12px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease-in-out;
+}
+
+/* ✅ Style du titre */
+.navbar-brand {
+    font-size: 20px;
+    font-weight: bold;
+    color: #007bff;
+    transition: all 0.3s ease-in-out;
+}
+
+.navbar-brand:hover {
+    transform: scale(1.05);
+    color: #0056b3;
+}
+
+/* ✅ Style des liens */
+.navbar-nav .nav-link {
+    color: #333;
+    font-size: 16px;
+    font-weight: 500;
+    padding: 10px 15px;
+    border-radius: 8px;
+    transition: background 0.3s ease-in-out, transform 0.2s ease-in-out;
+}
+
+/* ✅ Effet hover */
+.navbar-nav .nav-link:hover {
+    background: rgba(0, 123, 255, 0.1);
+    color: #007bff;
+    transform: translateY(-2px);
+}
+
+/* ✅ Icônes */
+.navbar-nav .nav-link i {
+    font-size: 18px;
+    transition: transform 0.2s ease-in-out;
+}
+
+.navbar-nav .nav-link:hover i {
+    transform: scale(1.1);
+}
+
+/* ✅ Style du bouton Déconnexion */
+.nav-item .btn-outline-danger {
+    font-weight: bold;
+    border-radius: 8px;
+    transition: all 0.3s ease-in-out;
+    border: 2px solid #dc3545;
+    color: #dc3545;
+}
+
+.nav-item .btn-outline-danger:hover {
+    background: #dc3545;
+    color: white;
+    transform: scale(1.05);
+}
+
+
+/* ✅ Conteneur principal */
+#rer-info {
+    max-width: 600px;
+    margin: 20px auto;
+}
+
+/* ✅ Carte de chaque RER */
+.rer-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    border-left: 5px solid #ff6600;
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+/* ✅ Effet au survol */
+.rer-card:hover {
+    transform: scale(1.02);
+    box-shadow: 0px 5px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* ✅ Icône du RER */
+.icon {
+    font-size: 28px;
+    color: #ff6600;
+    margin-right: 16px;
+}
+
+/* ✅ Informations sur le RER */
+.info {
+    flex: 1;
+    text-align: left;
+}
+
+.info div {
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+}
+
+/* ✅ Horaires */
+.time {
+    font-size: 14px;
+    text-align: right;
+    font-weight: bold;
+}
+
+/* ✅ Style pour les RER urgents */
+.hurry {
+    background: #ffebee;
+    border-left: 5px solid #d32f2f;
+}
+
+/* ✅ Texte d'urgence */
+.hurry-text {
+    color: #d32f2f;
+    font-weight: bold;
+}

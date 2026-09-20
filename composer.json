@@ -1,0 +1,10 @@
+{
+    "require": {
+        "phpmailer/phpmailer": "^6.9",
+        "league/oauth2-google": "^4.0",
+        "google/apiclient": "^2.0",
+        "pgrimaud/horaires-ratp-sdk": "^1.2",
+        "setasign/fpdf": "^1.8",
+        "setasign/fpdi": "^2.6"
+    }
+}

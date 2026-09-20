@@ -1,0 +1,193 @@
+:root{
+  --bg:#f5f7fb; --card:rgba(255,255,255,.72); --border:rgba(12,16,24,.10); --text:#0e1220; --muted:#6b7280;
+  --accent:#0ea5e9; --shadow:0 10px 30px rgba(8,15,25,.08); --blur:14px;
+  --radius-lg:18px; --radius-xl:26px; --font:'Inter',ui-sans-serif,-apple-system,Segoe UI,Roboto,Arial;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0c1118; --card:rgba(18,22,30,.55); --border:rgba(255,255,255,.08); --text:#e8edf6; --muted:#97a0af; --shadow:0 12px 36px rgba(0,0,0,.45) }
+}
+*{box-sizing:border-box} html,body{height:100%}
+body.wc-body{margin:0;font-family:var(--font);color:var(--text);background:radial-gradient(120% 100% at 10% 0%, #eaf6ff 0%, #f5f7fb 60%, var(--bg) 100%)}
+
+/* Header */
+.wc-header{position:sticky;top:0;z-index:20;backdrop-filter:blur(var(--blur));
+  background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.45)); border-bottom:1px solid var(--border)}
+@media (prefers-color-scheme: dark){
+  .wc-header{background:linear-gradient(180deg,rgba(20,24,32,.75),rgba(20,24,32,.35))}
+}
+.wc-header-inner{max-width:1200px;margin:0 auto;padding:14px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.wc-left{justify-self:start}.wc-right{justify-self:end}
+.wc-title{margin:0;font-size:28px;letter-spacing:-.02em;line-height:1.1;font-weight:800}
+.wc-subtitle{margin:2px 0 0;color:var(--muted);font-weight:600}
+
+/* Nav */
+.wc-nav{display:inline-flex;gap:8px;align-items:center;margin-right:10px}
+.wc-iconbtn{border:1px solid var(--border);background:rgba(255,255,255,.7);padding:8px 10px;border-radius:10px;cursor:pointer;font-weight:800;box-shadow:var(--shadow);backdrop-filter:blur(var(--blur));color:var(--text)}
+.wc-iconbtn.circle{width:36px;height:36px;display:grid;place-items:center;padding:0;border-radius:999px}
+.wc-iconbtn:hover{transform:translateY(-1px);transition:.18s}
+.wc-date{appearance:none;-webkit-appearance:none;border:1px solid var(--border);background:rgba(255,255,255,.8);padding:8px 10px;border-radius:10px;font:inherit;color:var(--text)}
+.wc-nav-btn{border:1px solid var(--border);background:rgba(255,255,255,.6);padding:10px 12px;border-radius:999px;display:inline-flex;gap:8px;font-weight:600;color:var(--text);cursor:pointer;box-shadow:var(--shadow);backdrop-filter:blur(var(--blur))}
+
+/* Segments */
+.wc-segments{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.6);border:1px solid var(--border);box-shadow:var(--shadow);backdrop-filter:blur(var(--blur))}
+.wc-segment{border:0;background:transparent;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--muted);cursor:pointer}
+.wc-segment.is-active{background:var(--text);color:#fff}
+
+/* Filters */
+.wc-filters{border-top:1px solid var(--border)}
+.wc-filters-inner{max-width:1200px;margin:0 auto;padding:8px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.wc-chips{display:flex;gap:8px;flex-wrap:wrap}
+.wc-chip{border:1px solid var(--border);background:rgba(255,255,255,.6);border-radius:999px;padding:8px 12px;font-weight:600;color:var(--muted);cursor:pointer;backdrop-filter:blur(var(--blur))}
+.wc-chip.is-selected{color:#fff;background:var(--text)}
+.wc-switches{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.wc-switch input{margin-right:6px}
+.wc-input-mini{width:92px;border:1px solid var(--border);background:rgba(255,255,255,.8);padding:8px 10px;border-radius:10px;font:inherit}
+
+@media (min-width: 900px){
+  .wc-filters-inner{align-items:flex-start}
+  .wc-chips{flex:1 1 100%}
+  .wc-switches{align-self:flex-end}
+}
+
+/* Appartements + compteurs */
+.wc-meter-picker{position:relative;flex:1 1 360px;min-width:260px}
+.wc-meter-toggle{white-space:nowrap}
+.wc-meter-panel{display:none;position:absolute;left:0;top:calc(100% + 8px);width:min(640px, 92vw);
+  max-height:360px;overflow:auto;padding:10px;border-radius:14px;background:var(--card);
+  border:1px solid var(--border);box-shadow:var(--shadow);z-index:200}
+.wc-meter-panel.is-open{display:flex;flex-direction:column;gap:10px}
+.wc-apt-list{gap:10px;width:100%}
+.wc-apt{border:1px solid var(--border);border-radius:14px;background:var(--card);padding:8px 10px}
+.wc-apt-summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}
+.wc-apt-summary::-webkit-details-marker{display:none}
+.wc-apt-title{font-weight:800}
+.wc-apt-actions{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px}
+.wc-apt-selectall-label{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--text)}
+.wc-apt-meters{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;padding:8px 0 2px}
+.wc-meter-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px dashed var(--border);border-radius:10px;background:var(--card)}
+.wc-meter-item input{margin:0}
+.wc-meter-ref{font-weight:700}
+.wc-meter-desc{color:var(--muted);font-size:12px}
+
+
+/* Main & Cards */
+.wc-main{max-width:1200px;margin:16px auto 40px;padding:0 16px}
+.wc-grid{display:grid;grid-template-columns:1fr;gap:16px}
+.wc-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow);overflow:hidden}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:12px}
+.kpi{background:rgba(255,255,255,.85);border:1px solid var(--border);border-radius:14px;padding:10px 12px}
+@media (prefers-color-scheme: dark){ .kpi{background:rgba(26,30,38,.78)} }
+.kpi-label{color:var(--muted);font-weight:600}
+.kpi-value{font-weight:800;font-size:18px;margin-top:4px}
+
+/* Chart */
+.chart{padding:12px}
+
+/* Table */
+.table{display:flex;flex-direction:column}
+.wc-table-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--border)}
+.wc-table-title{font-weight:800}
+.wc-table-actions{display:flex;gap:8px}
+.wc-btn{appearance:none;border:0;background:var(--accent);color:#fff;font-weight:700;padding:8px 12px;border-radius:12px;cursor:pointer}
+.wc-btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.wc-table-wrap{max-height:380px;overflow:auto}
+.wc-table{width:100%;border-collapse:collapse}
+.wc-table th,.wc-table td{padding:10px;border-bottom:1px solid var(--border);text-align:left}
+.wc-table tbody tr:hover{background:rgba(14,165,233,.06)}
+
+/* Print */
+@media print{
+  .wc-header,.wc-btn{display:none!important}
+  body{background:#fff}
+  .wc-card{border:0;box-shadow:none}
+}
+  
+/* — Fix fond page Eau (passe au-dessus de Bootstrap) — */
+:root { --bs-body-bg: transparent; }   /* empêche Bootstrap d'imposer un fond uni */
+body.wc-body{
+  background: radial-gradient(120% 100% at 10% 0%, #eaf6ff 0%, #f5f7fb 60%, var(--bg) 100%) !important;
+  background-attachment: fixed; /* même rendu “propre” que tes autres pages */
+}
+
+/* === PAGE EAU : fixes ciblés === */
+
+/* 1) Réserver la place du header global (fix contenu collé) */
+body.wc-body{ padding-top: var(--hdr-h); }
+
+/* 2) Empiler correctement : header global > dropdown > sous-header */
+#appHeader{ z-index: 3000 !important; }
+#appHeader .dropdown-menu{ z-index: 3001 !important; }
+.wc-header{ top: var(--hdr-h); z-index: 100 !important; } /* sous-header collé sous le header */
+
+/* 3) Rendre le fond identique aux autres pages malgré Bootstrap */
+:root{ --bs-body-bg: transparent; } /* neutralise le fond Bootstrap */
+body.wc-body{
+  background: radial-gradient(120% 100% at 10% 0%, #eaf6ff 0%, #f5f7fb 60%, var(--bg) 100%) !important;
+  background-attachment: fixed;
+}
+
+/* 4) Faire respecter le switch de thème (le header met data-theme sur <body>) */
+body[data-theme="dark"]{
+  --bg:#0c1118; --card:rgba(18,22,30,.55); --border:rgba(255,255,255,.08);
+  --text:#e8edf6; --muted:#97a0af; --shadow:0 12px 36px rgba(0,0,0,.45);
+}
+body[data-theme="light"]{
+  --bg:#f5f7fb; --card:rgba(255,255,255,.72); --border:rgba(12,16,24,.10);
+  --text:#0e1220; --muted:#6b7280; --shadow:0 10px 30px rgba(8,15,25,.08);
+}
+
+/* ===== PAGE EAU – iOS/glass, piloté par tes variables ===== */
+
+/* 1) Le fond (tu l’as déjà, je regroupe juste) */
+:root { --bs-body-bg: transparent; }
+body.wc-body{
+  padding-top: var(--hdr-h);
+  background: radial-gradient(120% 100% at 10% 0%, #eaf6ff 0%, #f5f7fb 60%, var(--bg) 100%) !important;
+  background-attachment: fixed;
+}
+
+/* 2) Empilement header (menu OK) */
+#appHeader{ z-index:3000 !important; }
+#appHeader .dropdown-menu{ z-index:3001 !important; }
+.wc-header{ top:var(--hdr-h); z-index:100 !important; }
+
+/* 3) Arrête de “forcer” du sombre : on passe TOUT sur les tokens */
+.kpi{
+  background: var(--card) !important;
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 10px 12px;
+  backdrop-filter: blur(var(--blur));
+}
+/* (neutralise l'ancien override macOS) */
+@media (prefers-color-scheme: dark){ .kpi{ background: var(--card) !important; } }
+
+/* 4) Même traitement “verre” pour les UI pills */
+.wc-chip,.wc-segments,.wc-date,.wc-nav-btn,.wc-iconbtn{
+  background: var(--card) !important;
+  border: 1px solid var(--border);
+  backdrop-filter: blur(var(--blur));
+}
+.wc-segment{ color: var(--muted); }
+.wc-segment.is-active{ background: var(--text); color:#fff; }
+
+/* 5) Cartes & en-têtes de table */
+.wc-card{ background: var(--card) !important; border:1px solid var(--border); box-shadow: var(--shadow); }
+.wc-table-head{ background: var(--card); border-bottom:1px solid var(--border); }
+
+/* 6) Le thème vient du header (data-theme) — on calibre les tokens */
+body[data-theme="dark"]{
+  --bg:#0c1118; --card:rgba(18,22,30,.55); --border:rgba(255,255,255,.08);
+  --text:#e8edf6; --muted:#97a0af; --shadow:0 12px 36px rgba(0,0,0,.45);
+}
+body[data-theme="light"]{
+  --bg:#f5f7fb; --card:rgba(255,255,255,.72); --border:rgba(12,16,24,.10);
+  --text:#0e1220; --muted:#6b7280; --shadow:0 10px 30px rgba(8,15,25,.08);
+}
+
+/* Fix local – header au-dessus et sous-header décollé */
+body.wc-body{ padding-top: var(--hdr-h); }
+.wc-header{ top: var(--hdr-h); }
+#appHeader{ z-index: 3000; }
+#appHeader .dropdown-menu{ z-index: 3050; }

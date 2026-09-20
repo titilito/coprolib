@@ -1,0 +1,29 @@
+# Secrets / identifiants en clair
+credentials.json
+db.php
+mailer.php
+mailer.php.save
+send_mail.php
+*.save
+*.bak
+*.orig
+*.swp
+
+# Dépendances régénérables
+vendor/
+venv/
+__pycache__/
+node_modules/
+
+# Données réelles de copropriétaires / fichiers uploadés
+documents/
+signed_documents/
+signatures/
+uploads/
+files/
+tmp_upload/
+logs/
+
+# Divers
+*.log
+.DS_Store
