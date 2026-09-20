@@ -8,6 +8,7 @@ header('Content-Type: application/json; charset=utf-8');
 $userId = (int)($_SESSION['user_id'] ?? 0);
 $q = trim($_GET['q'] ?? '');
 if ($q === '') { echo json_encode([]); exit(); }
+$limit = max(1, min((int)($_GET['limit'] ?? 12), 50));
 
 // On recherche : nom original, nom de type, texte OCR
 // On restreint aux appartements de l’utilisateur + documents non supprimés
@@ -35,12 +36,12 @@ $sql = "
   INNER JOIN documents d ON d.id = pick.id
   INNER JOIN document_types dt ON dt.id = d.file_type
   ORDER BY d.deposit_date DESC
-  LIMIT 12
+  LIMIT ?
 ";
 
 $like = "%{$q}%";
 $stmt = $conn->prepare($sql);
-$stmt->bind_param("issss", $userId, $like, $like, $like, $like);
+$stmt->bind_param("issssi", $userId, $like, $like, $like, $like, $limit);
 $stmt->execute();
 $res = $stmt->get_result();
 

@@ -10,7 +10,7 @@ $items = [];
 if ($q !== '') {
   $like = '%'.$q.'%';
   $sql = "SELECT id, name, company, category, phone, email
-          FROM contacts
+          FROM useful_contacts
           WHERE (name LIKE ? OR company LIKE ? OR category LIKE ? OR phone LIKE ? OR email LIKE ?)
           ORDER BY name ASC
           LIMIT ?";

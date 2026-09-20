@@ -249,11 +249,6 @@ $boot = [
     'unreadDocuments'  => $unreadDocuments,   // ← au lieu de 'documents'
     'pendingDocuments' => $pendingDocuments,
     'unreadMessage'    => $unreadMessage,
-    'transport' => [
-      'rer'  => ['endpoint' => 'https://prim.iledefrance-mobilites.fr/marketplace/stop-monitoring?MonitoringRef=STIF:StopPoint:Q:43125:', 'walk_min' => 12],
-      'tram' => ['endpoint' => 'https://prim.iledefrance-mobilites.fr/marketplace/stop-monitoring?MonitoringRef=STIF:StopPoint:Q:479057:', 'walk_min' => 7],
-      'apiKey' => 'REPLACE_WITH_YOUR_API_KEY'
-    ]
   ];
 
 ?>
@@ -273,12 +268,13 @@ $boot = [
   <!-- Vendors CSS -->
   <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.14/index.global.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/flatpickr-theme.css">
   <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
   <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
   <link href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css" rel="stylesheet">
 
   <!-- App CSS (iOS‑style) -->
-  <link href="css/home.css?v=1" rel="stylesheet" />
+  <link href="css/home.css?v=5" rel="stylesheet" />
 </head>
 <body>
   <?php include('header.php'); ?>
@@ -524,7 +520,7 @@ $boot = [
     </div>
 
     <div class="grid-2 mt-3">
-        <div class="grid-col">
+        <div class="grid-col" id="contactsCard">
           <div class="card-ios">
             <div class="card-hd">
               <h3><i class="fa-solid fa-address-book"></i> Contacts utiles</h3>
@@ -598,20 +594,23 @@ $boot = [
 
     
 
-      <div class="grid-2 mt-3">
-      <div class="grid-col">
-        <div class="card-ios">
-          <div class="card-hd"><h3>🚆 RER — Prochains départs</h3></div>
-          <div class="card-bd"><div id="rer-list" class="rail-list"></div></div>
+      <div class="card-ios mt-3" id="transportCard">
+        <div class="card-hd"><h3>🚆 Transports — Prochains départs</h3></div>
+        <div class="card-bd">
+          <div id="transportPresets" class="transport-presets"></div>
+          <div class="transport-search">
+            <div class="transport-search-field">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="transportStopInput" placeholder="Chercher un arrêt (RER, tram, métro, bus…)" autocomplete="off">
+            </div>
+            <div id="transportStopResults" class="transport-stop-results"></div>
+            <select id="transportDirection" class="form-select form-select-sm" disabled>
+              <option value="">Toutes les directions</option>
+            </select>
+          </div>
+          <div id="transportDepartures" class="rail-list"></div>
         </div>
       </div>
-      <div class="grid-col">
-        <div class="card-ios">
-          <div class="card-hd"><h3>🚊 Tram — Prochains départs</h3></div>
-          <div class="card-bd"><div id="tram-list" class="rail-list"></div></div>
-        </div>
-      </div>
-    </div>
 
     
 
@@ -875,6 +874,47 @@ $boot = [
     </div>
   </div>
 
+  <!-- Widget store modal -->
+  <div class="modal fade" id="widgetStoreModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content modal-ios">
+        <div class="modal-header">
+          <div class="d-flex align-items-center gap-2">
+            <span class="ev-badge"></span>
+            <h5 class="modal-title">Bibliothèque de widgets</h5>
+          </div>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-0">
+          <div class="ws-store">
+            <aside class="ws-store-sidebar">
+              <nav class="ws-store-nav">
+                <button type="button" class="ws-cat is-active" data-filter="all">Tous les widgets</button>
+                <button type="button" class="ws-cat" data-filter="infos">Informations</button>
+                <button type="button" class="ws-cat" data-filter="transport">Transports</button>
+                <button type="button" class="ws-cat" data-filter="confort">Confort</button>
+                <button type="button" class="ws-cat" data-filter="outils">Outils</button>
+              </nav>
+            </aside>
+            <div class="ws-store-main">
+              <div class="ws-search">
+                <span class="ws-search-ico"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="search" id="widgetStoreSearch" class="ws-search-input" placeholder="Rechercher des widgets">
+              </div>
+              <div class="ws-store-content">
+                <div id="widgetStoreGrid" class="ws-cards"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-light" data-bs-dismiss="modal">Annuler</button>
+          <button class="btn btn-primary" id="widgetStoreApply">Appliquer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Boot JSON pour le JS -->
   <script id="boot-data" type="application/json">
 <?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>
@@ -895,7 +935,7 @@ $boot = [
   <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js" defer></script>
 
   <!-- App JS -->
-  <script src="js/home.js?v=2" defer></script>
+  <script src="js/home.js?v=6" defer></script>
 
 <?php include('footer.php'); ?>
 </body>

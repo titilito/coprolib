@@ -97,7 +97,7 @@ function initSearch(boot){
     { label:'Accueil',       icon:'fa-solid fa-house',         url:'index.php'     },
     { label:'Documents',     icon:'fa-regular fa-folder-open', url:'documents.php' },
     { label:'Consommation eau',      icon:'fa-regular fa-water',url:'index.php#waterCard'  },
-    { label:'Contacts',      icon:'fa-regular fa-address-book',url:'contacts.php'  },
+    { label:'Contacts',      icon:'fa-regular fa-address-book',url:'index.php#contactsCard'  },
     { label:'Météo',         icon:'fa-regular fa-sun',         url:'index.php#weatherCard'     },
     { label:'Actualités',    icon:'fa-regular fa-rss',         url:'index.php#rssCard'},
     { label:'Profil',        icon:'fa-regular fa-user',        url:'profile.php'   },
@@ -163,7 +163,7 @@ function initSearch(boot){
     // Contacts
     if (groups.contacts?.length){
       const html = groups.contacts.map(c => `
-        <a class="item" href="contacts.php#c-${encodeURIComponent(c.id)}" title="${escAttr(c.name)}">
+        <a class="item" href="index.php?csearch=${encodeURIComponent(c.name)}#contactsCard" title="${escAttr(c.name)}">
           <i class="fa-regular fa-address-card"></i>
           <span class="flex-grow-1">
             ${esc(c.name)} ${c.company ? `<span class="text-muted">· ${esc(c.company)}</span>`:''}
@@ -176,7 +176,7 @@ function initSearch(boot){
     }
 
     // Actualités (flux RSS)
-    /* if (groups.news?.length){
+    if (groups.news?.length){
       const html = groups.news.map(n => `
         <a class="item" href="${escAttr(n.link)}" target="_blank" rel="noopener">
           <i class="fa-regular fa-rss"></i>
@@ -188,7 +188,17 @@ function initSearch(boot){
         </a>
       `).join('');
       parts.push(section('Actualités', html));
-    } */
+    }
+
+    if (groups.query){
+      parts.push(`
+        <div class="sep"></div>
+        <a class="item all-results" href="search.php?q=${encodeURIComponent(groups.query)}">
+          <i class="fa-solid fa-arrow-right"></i>
+          <span>Voir tous les résultats pour « ${esc(groups.query)} »</span>
+        </a>
+      `);
+    }
 
     if (!parts.length){ box.hidden = true; box.innerHTML=''; return; }
     box.innerHTML = parts.join('');
@@ -214,6 +224,19 @@ function initSearch(boot){
     box.hidden = false;
   }
 
+  function goToResultsPage(){
+    const q = input.value.trim();
+    if (!q) return;
+    window.location.href = `search.php?q=${encodeURIComponent(q)}`;
+  }
+
+  input.addEventListener('keydown', (e)=>{
+    if (e.key === 'Enter'){
+      e.preventDefault();
+      goToResultsPage();
+    }
+  });
+
   input.addEventListener('input', ()=>{
     const q = input.value.trim().toLowerCase();
     clearTimeout(timer);
@@ -222,7 +245,7 @@ function initSearch(boot){
 
     // 1) Pages immédiates
     const navRes = navItems.filter(i => i.label.toLowerCase().includes(q));
-    render({ nav: navRes, docs: [], contacts: [], news: [] });
+    render({ nav: navRes, docs: [], contacts: [], news: [], query: q });
 
     // 2) Debounce puis fetch en // (docs + contacts + actu)
     timer = setTimeout(()=>{
@@ -237,15 +260,15 @@ function initSearch(boot){
         .then(j => Array.isArray(j.items) ? j.items : [])
         .catch(()=>[]);
 
-      /* const pNews = fetch(`api/rss_search.php?q=${encodeURIComponent(q)}&limit=6`)
+      const pNews = fetch(`api/rss_search.php?q=${encodeURIComponent(q)}&limit=6`)
         .then(r => r.ok ? r.json() : { items:[] })
         .then(j => Array.isArray(j.items) ? j.items : [])
-        .catch(()=>[]); */
+        .catch(()=>[]);
 
-      Promise.all([pDocs, pContacts]).then(([docs, contacts])=>{
+      Promise.all([pDocs, pContacts, pNews]).then(([docs, contacts, news])=>{
         // anti-glitch si l’utilisateur a déjà retapé autre chose
         if (input.value.trim().toLowerCase() !== lastQ) return;
-        render({ nav: navRes, docs: docs || [], contacts, news: [] });
+        render({ nav: navRes, docs: docs || [], contacts, news, query: q });
       });
     }, 180);
   });
@@ -336,8 +359,7 @@ function initMobileSearch(){
     e.preventDefault();
     const q = input?.value.trim();
     if (!q) return;
-    // Redirection potentielle vers une page “search.php” si tu en crées une :
-    // window.location.href = `search.php?q=${encodeURIComponent(q)}`;
+    window.location.href = `search.php?q=${encodeURIComponent(q)}`;
   });
 }
 

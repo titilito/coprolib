@@ -96,6 +96,7 @@
   display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%;
   font-size:.78rem; font-weight:700; color:#fff; background: var(--hdr-brand);
 }
+#appHeader .avatar-chip.has-photo{ object-fit:cover; }
 
 /* Panneau notifications */
 #appHeader .notif-panel{
@@ -389,6 +390,7 @@ body[data-theme="dark"] .mobile-search .ms-results{
   width:40px; height:40px; border-radius:50%; display:grid; place-items:center;
   background: var(--hdr-brand); color:#fff; font-weight:800; border:1px solid var(--hdr-stroke);
 }
+#mobileMenu .off-avatar.has-photo{ object-fit:cover; }
 #mobileMenu .off-id .off-name{ font-weight:800; letter-spacing:-.01em; }
 #mobileMenu .off-id .off-role{ font:600 12px/1 Inter; color: var(--hdr-muted); }
 

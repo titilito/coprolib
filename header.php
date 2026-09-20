@@ -62,6 +62,24 @@ if ($firstName !== '' || $lastName !== '') {
   if ($initials === '') $initials = 'U';
 }
 
+// Photo de profil (si définie en base)
+$avatarUrl = null;
+$stmtAvatar = $conn->prepare("SELECT profile_picture FROM users WHERE id = ? LIMIT 1");
+if ($stmtAvatar) {
+  $stmtAvatar->bind_param("i", $userId);
+  $stmtAvatar->execute();
+  $rowAvatar = $stmtAvatar->get_result()->fetch_assoc();
+  $stmtAvatar->close();
+  if (!empty($rowAvatar['profile_picture'])) $avatarUrl = $rowAvatar['profile_picture'];
+}
+
+function render_avatar(string $class, ?string $avatarUrl, string $initials, string $alt): string {
+  if ($avatarUrl) {
+    return '<img class="'.htmlspecialchars($class).' has-photo" src="'.htmlspecialchars($avatarUrl, ENT_QUOTES).'" alt="'.htmlspecialchars($alt, ENT_QUOTES).'">';
+  }
+  return '<span class="'.htmlspecialchars($class).'">'.htmlspecialchars($initials).'</span>';
+}
+
 ?>
 <!-- HEADER / NAVBAR -->
 <header id="appHeader" class="app-header">
@@ -98,7 +116,7 @@ if ($firstName !== '' || $lastName !== '') {
                 aria-haspopup="true"
                 aria-controls="userDropdownMenu"
                 >
-          <span class="avatar-chip"><?= htmlspecialchars($initials) ?></span>
+          <?= render_avatar('avatar-chip', $avatarUrl, $initials, $displayName) ?>
           <span class="label d-none d-lg-inline"><?= htmlspecialchars($displayName) ?></span>
         </button>
         <ul id="userDropdownMenu"
@@ -108,7 +126,7 @@ if ($firstName !== '' || $lastName !== '') {
           <!-- En-tête compact -->
           <li class="px-3 pt-2 pb-1">
             <a href="profile.php" class="d-flex align-items-center gap-2 text-decoration-none" style="color:inherit;">
-              <div class="avatar-chip"><?= htmlspecialchars($initials) ?></div>
+              <?= render_avatar('avatar-chip', $avatarUrl, $initials, $displayName) ?>
               <div class="small">
                 <div class="fw-semibold"><?= htmlspecialchars($displayName) ?></div>
                 <div class="text-muted">Connecté</div>
@@ -137,18 +155,8 @@ if ($firstName !== '' || $lastName !== '') {
             <li><hr class="dropdown-divider"></li>
             <li class="px-3 py-1 text-muted small">Administration</li>
             <li>
-              <a class="dropdown-item" href="http://192.168.1.45:5000" target="_blank">
-                <i class="fa-solid fa-print me-2"></i>OctoPrint
-              </a>
-            </li>
-            <li>
               <a class="dropdown-item" href="admin.php">
                 <i class="fa-solid fa-gear me-2"></i>Paramètres
-              </a>
-            </li>
-            <li>
-              <a class="dropdown-item" href="http://192.168.1.45:9091/transmission/web/">
-                <i class="fa-exchange fa-exchange me-2"></i>Transmission
               </a>
             </li>
           <?php endif; ?>
@@ -214,7 +222,7 @@ if ($firstName !== '' || $lastName !== '') {
   </div>
     <div class="offcanvas-body">
     <div class="off-head">
-      <div class="off-avatar"><?= htmlspecialchars($initials) ?></div>
+      <?= render_avatar('off-avatar', $avatarUrl, $initials, $displayName) ?>
       <div class="off-id">
         <div class="off-name"><?= htmlspecialchars($displayName) ?></div>
         <div class="off-role"><?= htmlspecialchars($userRole) ?></div>
@@ -236,10 +244,6 @@ if ($firstName !== '' || $lastName !== '') {
     <?php if ($userRole === 'admin'): ?>
       <div class="off-section">Administration</div>
       <nav class="off-list">
-        <a href="http://192.168.1.45:5000" target="_blank" class="off-item">
-          <i class="fa-solid fa-print off-ico"></i><span>OctoPrint</span>
-          <i class="fa-regular fa-arrow-up-right-from-square off-chev"></i>
-        </a>
         <a href="admin.php" class="off-item">
           <i class="fa-solid fa-gear off-ico"></i><span>Paramètres</span>
           <i class="fa-regular fa-chevron-right off-chev"></i>

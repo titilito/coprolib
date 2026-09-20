@@ -257,52 +257,169 @@
   })();
 
   /* -----------------------------
-   * Transport (RER / Tram)
+   * Transport (recherche d'arrêt + sens + prochains départs)
    * ----------------------------- */
   const Transport = (() => {
-    function parseIDFM(_json) {
-      // TODO: adapter au vrai payload si besoin
-      return [];
+    const LS_KEY = 'transport_stop_pref';
+    // Raccourcis vers des arrêts connus (utile tant que la recherche PRIM/Navitia
+    // n'est pas disponible sur cette clé — voir api/transport_search.php).
+    const PRESETS = [
+      { id: 'STIF:StopPoint:Q:59179:', name: 'Parc André Malraux (Tram T6)', direction: 'Châtillon - Montrouge' },
+      { id: 'STIF:StopPoint:Q:43125:', name: 'Fontenay-aux-Roses (RER B)', direction: null }
+    ];
+    let input, resultsBox, directionSelect, list, presetsBox;
+    let searchTimer = null;
+    let searchSeq = 0;
+    let departures = [];
+    let selectedStop = null; // { id, name }
+    let preferredDirection = null;
+
+    function loadPref() {
+      try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); }
+      catch { return null; }
+    }
+    function savePref(stop) {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(stop)); } catch { /* silencieux */ }
     }
 
-    async function load(kind) {
-      const conf = BOOT.transport?.[kind];
-      if (!conf) return render(kind, []);
+    function renderResults(items, message) {
+      resultsBox.innerHTML = '';
+      if (message) {
+        resultsBox.innerHTML = `<div class="transport-stop-item transport-stop-error">${escapeHtml(message)}</div>`;
+        resultsBox.classList.add('show');
+        return;
+      }
+      if (!items.length) { resultsBox.classList.remove('show'); return; }
+      items.forEach(it => {
+        const div = document.createElement('div');
+        div.className = 'transport-stop-item';
+        div.textContent = it.name;
+        on(div, 'click', () => selectStop(it));
+        resultsBox.appendChild(div);
+      });
+      resultsBox.classList.add('show');
+    }
+
+    async function searchStops(q) {
+      if (q.length < 2) { renderResults([]); return; }
+      const seq = ++searchSeq;
       try {
-        const headers = {};
-        if (BOOT.transport?.apiKey && BOOT.transport.apiKey !== 'REPLACE_WITH_YOUR_API_KEY') {
-          headers['apikey'] = BOOT.transport.apiKey;
-        }
-        const r = await fetch(conf.endpoint, { headers });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const data = await r.json();
-        const items = parseIDFM(data).slice(0, 6);
-        render(kind, items);
-      } catch (err) {
-        console.warn('Transport fallback', err);
-        const mock = kind === 'rer'
-          ? [{ line:'A', dest:'La Défense', time:'3 min' }, { line:'A', dest:'Cergy', time:'8 min' }, { line:'A', dest:'Poissy', time:'14 min' }]
-          : [{ line:'T2', dest:'Porte de Versailles', time:'4 min' }, { line:'T2', dest:'La Défense', time:'11 min' }];
-        render(kind, mock);
+        const r = await fetch('api/transport_search.php?q=' + encodeURIComponent(q), { credentials: 'same-origin' });
+        const j = await r.json();
+        if (seq !== searchSeq) return; // réponse obsolète (une recherche plus récente est en cours)
+        if (j.success === false) renderResults([], j.message || 'Recherche indisponible pour le moment.');
+        else renderResults(j.items || []);
+      } catch {
+        if (seq === searchSeq) renderResults([], 'Recherche indisponible pour le moment.');
       }
     }
 
-    function render(kind, items) {
-      const root = kind === 'rer' ? $('#rer-list') : $('#tram-list');
-      if (!root) return;
-      root.innerHTML = '';
-      items.forEach(it => {
+    function selectStop(stop, direction) {
+      selectedStop = stop;
+      preferredDirection = direction || null;
+      input.value = stop.name;
+      renderResults([]);
+      savePref(stop);
+      renderPresetsActive();
+      loadDepartures();
+    }
+
+    function renderPresets() {
+      if (!presetsBox) return;
+      presetsBox.innerHTML = PRESETS.map(p => `
+        <button type="button" class="transport-preset" data-id="${escapeHtml(p.id)}">
+          ${escapeHtml(p.name)}${p.direction ? ` <span class="transport-preset-dir">→ ${escapeHtml(p.direction)}</span>` : ''}
+        </button>`).join('');
+      presetsBox.querySelectorAll('.transport-preset').forEach(btn => {
+        const preset = PRESETS.find(p => p.id === btn.dataset.id);
+        on(btn, 'click', () => preset && selectStop({ id: preset.id, name: preset.name }, preset.direction));
+      });
+      renderPresetsActive();
+    }
+
+    function renderPresetsActive() {
+      if (!presetsBox) return;
+      presetsBox.querySelectorAll('.transport-preset').forEach(btn => {
+        btn.classList.toggle('is-active', !!selectedStop && btn.dataset.id === selectedStop.id);
+      });
+    }
+
+    function renderDepartures() {
+      const dirFilter = directionSelect.value;
+      const filtered = dirFilter ? departures.filter(d => d.dest === dirFilter) : departures;
+      list.innerHTML = '';
+      if (!filtered.length) {
+        list.innerHTML = '<div class="text-muted small">Aucun départ trouvé.</div>';
+        return;
+      }
+      filtered.slice(0, 8).forEach(it => {
         const div = document.createElement('div');
         div.className = 'rail-item';
         div.innerHTML = `
           <span class="badge text-bg-light">${escapeHtml(it.line || '?')}</span>
           <span class="dest">${escapeHtml(it.dest || '-')}</span>
           <span class="time">${escapeHtml(it.time || '-')}</span>`;
-        root.appendChild(div);
+        list.appendChild(div);
       });
     }
 
-    return { load };
+    function populateDirections() {
+      const dests = Array.from(new Set(departures.map(d => d.dest).filter(Boolean)));
+      directionSelect.innerHTML = '<option value="">Toutes les directions</option>'
+        + dests.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      directionSelect.disabled = dests.length === 0;
+      directionSelect.value = (preferredDirection && dests.includes(preferredDirection)) ? preferredDirection : '';
+    }
+
+    async function loadDepartures() {
+      if (!selectedStop) return;
+      list.innerHTML = '<div class="text-muted small">Chargement…</div>';
+      try {
+        const r = await fetch('api/transport_departures.php?stop_id=' + encodeURIComponent(selectedStop.id), { credentials: 'same-origin' });
+        const j = await r.json();
+        if (!j.success) throw new Error(j.message || 'Erreur');
+        departures = j.items || [];
+        populateDirections();
+        if (!departures.length) {
+          list.innerHTML = '<div class="text-muted small">Aucune donnée temps réel disponible pour cet arrêt pour le moment (réseau non couvert par l’abonnement PRIM actuel, ou pas de passage imminent).</div>';
+          return;
+        }
+        renderDepartures();
+      } catch {
+        list.innerHTML = '<div class="text-muted small">Impossible de récupérer les horaires pour le moment.</div>';
+      }
+    }
+
+    function init() {
+      input = $('#transportStopInput');
+      resultsBox = $('#transportStopResults');
+      directionSelect = $('#transportDirection');
+      list = $('#transportDepartures');
+      presetsBox = $('#transportPresets');
+      if (!input || !list) return;
+
+      renderPresets();
+
+      on(input, 'input', () => {
+        clearTimeout(searchTimer);
+        const q = input.value.trim();
+        searchTimer = setTimeout(() => searchStops(q), 300);
+      });
+      on(document, 'click', (e) => {
+        if (!resultsBox.contains(e.target) && e.target !== input) renderResults([]);
+      });
+      on(directionSelect, 'change', renderDepartures);
+
+      const pref = loadPref();
+      if (pref?.id) {
+        selectedStop = pref;
+        input.value = pref.name || '';
+        renderPresetsActive();
+        loadDepartures();
+      }
+    }
+
+    return { init };
   })();
 
   /* -----------------------------
@@ -410,22 +527,13 @@
         desc: 'Solde calculé, seuils d’alerte et dernières opérations.'
       },
       {
-        id: 'rer',
-        selector: '#rer-list',
+        id: 'transport',
+        selector: '#transportCard',
         order: 7,
-        width: 1,
-        label: 'RER à proximité',
+        width: 2,
+        label: 'Transports',
         icon: 'fa-solid fa-train-subway',
-        desc: 'Prochains départs du RER.'
-      },
-      {
-        id: 'tram',
-        selector: '#tram-list',
-        order: 8,
-        width: 1,
-        label: 'Tram',
-        icon: 'fa-solid fa-train-tram',
-        desc: 'Prochains départs du tramway.'
+        desc: 'Cherchez un arrêt et un sens pour voir les prochains départs (RER, tram, métro, bus).'
       },
       {
         id: 'weather',
@@ -815,59 +923,87 @@
       saveLayout();
     }
 
-    async function openWidgetStore() {
-      if (!window.Swal) return;
+    const categoryById = {
+      calendar: 'infos', latestDocs: 'infos', signatures: 'infos', contacts: 'infos',
+      bank: 'infos', rss: 'infos', announce: 'infos',
+      transport: 'transport',
+      water: 'confort', trash: 'confort', weather: 'confort',
+      calc: 'outils'
+    };
+
+    function openWidgetStore() {
+      const modalEl = document.getElementById('widgetStoreModal');
+      const grid = document.getElementById('widgetStoreGrid');
+      const search = document.getElementById('widgetStoreSearch');
+      const applyBtn = document.getElementById('widgetStoreApply');
+      if (!modalEl || !grid || !window.bootstrap) return;
+      const cats = Array.from(modalEl.querySelectorAll('.ws-cat'));
 
       const activeIds = new Set(
         Array.from(board.querySelectorAll('.card-ios[data-widget-id]'))
           .map(c => c.dataset.widgetId)
       );
 
-      const html = defs.map(d => {
+      grid.innerHTML = defs.map(d => {
         const active = activeIds.has(d.id);
-        const icon = d.icon || 'fa-regular fa-square';
-        const label = d.label || d.id;
-        const desc = d.desc || '';
+        const cat = categoryById[d.id] || 'infos';
         return `
-          <label class="ws-item ${active ? 'is-active' : ''}" data-id="${d.id}">
-            <div class="ws-ico"><i class="${icon}"></i></div>
-            <div class="ws-body">
-              <div class="ws-title">${label}</div>
-              <div class="ws-desc">${desc}</div>
+          <div class="ws-card ${active ? 'is-active' : ''}" data-id="${d.id}" data-cat="${cat}">
+            <div class="ws-card-icon-inner"><i class="${d.icon || 'fa-regular fa-square'}"></i></div>
+            <div class="ws-card-body">
+              <p class="ws-card-title">${escapeHtml(d.label || d.id)}</p>
+              <p class="ws-card-desc">${escapeHtml(d.desc || '')}</p>
             </div>
-            <div class="ws-toggle">
-              <input type="checkbox" ${active ? 'checked' : ''}>
-            </div>
-          </label>`;
+            <span class="ws-card-cta ${active ? 'is-active' : ''}">${active ? 'Activé' : 'Ajouter'}</span>
+          </div>`;
       }).join('');
 
-      const res = await Swal.fire({
-        title: 'Bibliothèque de widgets',
-        html: `<div class="ws-grid">${html}</div>`,
-        confirmButtonText: 'Appliquer',
-        showCancelButton: true,
-        width: '900px',
-        customClass: { popup: 'ws-popup' },
-        didOpen: () => {
-          const box = Swal.getHtmlContainer();
-          box.addEventListener('click', (e) => {
-            const item = e.target.closest('.ws-item');
-            if (!item) return;
-            const cb = item.querySelector('input[type="checkbox"]');
-            cb.checked = !cb.checked;
-            item.classList.toggle('is-active', cb.checked);
-          });
-        },
-        preConfirm: () => {
-          const box = Swal.getHtmlContainer();
-          return Array.from(box.querySelectorAll('.ws-item'))
-            .filter(it => it.querySelector('input')?.checked)
-            .map(it => it.dataset.id);
-        }
+      function applyFilters() {
+        const activeCat = cats.find(b => b.classList.contains('is-active'));
+        const filter = activeCat ? activeCat.dataset.filter : 'all';
+        const q = (search?.value || '').toLowerCase().trim();
+        grid.querySelectorAll('.ws-card').forEach(card => {
+          const matchesCat = filter === 'all' || card.dataset.cat === filter;
+          const text = card.querySelector('.ws-card-title').textContent.toLowerCase()
+            + ' ' + card.querySelector('.ws-card-desc').textContent.toLowerCase();
+          const matchesSearch = !q || text.includes(q);
+          card.style.display = (matchesCat && matchesSearch) ? '' : 'none';
+        });
+      }
+
+      grid.querySelectorAll('.ws-card').forEach(card => {
+        card.addEventListener('click', () => {
+          card.classList.toggle('is-active');
+          const cta = card.querySelector('.ws-card-cta');
+          const isActive = card.classList.contains('is-active');
+          cta.classList.toggle('is-active', isActive);
+          cta.textContent = isActive ? 'Activé' : 'Ajouter';
+        });
       });
 
-      if (!res.isConfirmed || !Array.isArray(res.value)) return;
-      applyWidgetSelection(new Set(res.value));
+      cats.forEach(btn => {
+        btn.onclick = () => {
+          cats.forEach(b => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          applyFilters();
+        };
+      });
+      cats.forEach(b => b.classList.remove('is-active'));
+      cats[0]?.classList.add('is-active');
+      if (search) {
+        search.value = '';
+        search.oninput = applyFilters;
+      }
+      applyFilters();
+
+      const instance = bootstrap.Modal.getOrCreateInstance(modalEl);
+      instance.show();
+
+      applyBtn.onclick = () => {
+        const selected = Array.from(grid.querySelectorAll('.ws-card.is-active')).map(c => c.dataset.id);
+        applyWidgetSelection(new Set(selected));
+        instance.hide();
+      };
     }
 
     function togglePicker() {
@@ -1563,8 +1699,7 @@ document.addEventListener('DOMContentLoaded', () => {
   Documents.init();
   Charts.water();
   Charts.bills();
-  Transport.load('rer');
-  Transport.load('tram');
+  Transport.init();
   Trash.load();
   Announcement.render();
   EventModal.init();
@@ -1665,6 +1800,14 @@ document.addEventListener('DOMContentLoaded', () => {
       ALL = j.items || [];
       cats = j.categories || [];
       renderCats();
+
+      // Pré-remplit la recherche si on arrive depuis un lien "csearch" (ex: page de résultats)
+      const csearch = new URLSearchParams(location.search).get('csearch');
+      if (csearch) {
+        const input = $('#contactsSearch');
+        if (input) input.value = csearch;
+      }
+
       renderGrid();
     }catch(e){
       console.error('contacts_list error:', e);
@@ -2156,288 +2299,6 @@ document.addEventListener('DOMContentLoaded', () => {
     startLive();
   });
 })();
-// Mac-style Widget Store (Apple App Store inspired)
-window.addEventListener('load', function () {
-  try {
-    if (!window.WidgetBoard) return;
-
-    WidgetBoard.openWidgetStore = function () {
-      if (typeof Swal === 'undefined') {
-        console.warn('SweetAlert2 est requis pour le Widget Store.');
-        return;
-      }
-
-      var defs = WidgetBoard.defs || [];
-      if (!defs) {
-        console.warn('WidgetBoard.defs est vide.');
-        return;
-      }
-      if (!Array.isArray(defs)) {
-        var tmp = [];
-        for (var k in defs) {
-          if (Object.prototype.hasOwnProperty.call(defs, k)) {
-            tmp.push(defs[k]);
-          }
-        }
-        defs = tmp;
-      }
-      if (!defs.length) {
-        console.warn('Aucun widget disponible dans defs.');
-        return;
-      }
-
-      function escapeHtml(str) {
-        if (str == null) return '';
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#039;');
-      }
-
-      // Catégories "façon App Store"
-      var categoryById = {
-        calendar: 'infos',
-        latestDocs: 'infos',
-        signatures: 'infos',
-        contacts: 'infos',
-        bank: 'infos',
-        rss: 'infos',
-        announce: 'infos',
-        rer: 'transport',
-        tram: 'transport',
-        water: 'confort',
-        trash: 'confort',
-        weather: 'confort',
-        calc: 'outils'
-      };
-
-      var layout = typeof WidgetBoard.currentLayout === 'function'
-        ? WidgetBoard.currentLayout()
-        : [];
-
-      var activeSet = new Set();
-      if (layout && layout.length) {
-        layout.forEach(function (row) {
-          if (!row) return;
-          var id = row.widget_id || row.id;
-          if (id) activeSet.add(String(id));
-        });
-      }
-      if (!activeSet.size) {
-        defs.forEach(function (d) {
-          if (d && d.id) activeSet.add(String(d.id));
-        });
-      }
-
-      var cardsHtml = defs.map(function (def) {
-        if (!def || !def.id) return '';
-        var id = String(def.id);
-        var label = escapeHtml(def.label || id);
-        var desc = escapeHtml(def.desc || '');
-        var icon = escapeHtml(def.icon || 'fa-regular fa-square');
-        var cat = categoryById[id] || 'infos';
-
-        return '' +
-          '<article class="ws-card" data-id="' + id + '" data-cat="' + cat + '">' +
-          '  <div class="ws-card-icon">' +
-          '    <div class="ws-card-icon-inner">' +
-          '      <i class="' + icon + '"></i>' +
-          '    </div>' +
-          '  </div>' +
-          '  <div class="ws-card-body">' +
-          '    <h3 class="ws-card-title">' + label + '</h3>' +
-          (desc ? '    <p class="ws-card-desc">' + desc + '</p>' : '') +
-          '  </div>' +
-          '  <div class="ws-card-meta">' +
-          '    <button type="button" class="ws-card-cta">Obtenir</button>' +
-          '  </div>' +
-          '</article>';
-      }).join('');
-
-      var html =
-        '<div class="ws-store">' +
-        '  <aside class="ws-store-sidebar">' +
-        '    <div class="ws-store-logo">' +
-        '      <span class="ws-store-glyph"></span>' +
-        '      <span class="ws-store-title">Widget Store</span>' +
-        '    </div>' +
-        '    <nav class="ws-store-nav">' +
-        '      <button type="button" class="ws-cat is-active" data-filter="all">Tous les widgets</button>' +
-        '      <button type="button" class="ws-cat" data-filter="infos">Informations</button>' +
-        '      <button type="button" class="ws-cat" data-filter="transport">Transports</button>' +
-        '      <button type="button" class="ws-cat" data-filter="confort">Confort</button>' +
-        '      <button type="button" class="ws-cat" data-filter="outils">Outils</button>' +
-        '    </nav>' +
-        '  </aside>' +
-        '  <section class="ws-store-main">' +
-        '    <header class="ws-store-header">' +
-        '      <div class="ws-store-header-text">' +
-        '        <h2>Découvrez de nouveaux widgets</h2>' +
-        '        <p>Personnalisez votre tableau de bord comme sur macOS.</p>' +
-        '      </div>' +
-        '      <div class="ws-search">' +
-        '        <span class="ws-search-ico"><i class="fa-solid fa-magnifying-glass"></i></span>' +
-        '        <input type="search" class="ws-search-input" placeholder="Rechercher des widgets">' +
-        '      </div>' +
-        '    </header>' +
-        '    <div class="ws-store-content">' +
-        '      <div class="ws-cards">' + cardsHtml + '</div>' +
-        '    </div>' +
-        '  </section>' +
-        '</div>';
-
-      Swal.fire({
-        html: html,
-        showConfirmButton: true,
-        showCancelButton: true,
-        confirmButtonText: 'Ajouter les widgets',
-        cancelButtonText: 'Annuler',
-        width: '960px',
-        padding: 0,
-        background: 'transparent',
-        backdrop: 'rgba(15,23,42,0.55)',
-        focusConfirm: false,
-        customClass: {
-          popup: 'ws-popup-store',
-          confirmButton: 'ws-confirm',
-          cancelButton: 'ws-cancel'
-        },
-        didOpen: function () {
-          var popup = Swal.getPopup();
-          if (!popup) return;
-
-          var cards = Array.prototype.slice.call(popup.querySelectorAll('.ws-card'));
-          var cats = Array.prototype.slice.call(popup.querySelectorAll('.ws-cat'));
-          var searchInput = popup.querySelector('.ws-search-input');
-
-          cards.forEach(function (card) {
-            var id = card.getAttribute('data-id');
-            var titleEl = card.querySelector('.ws-card-title');
-            var descEl = card.querySelector('.ws-card-desc');
-            var text = '';
-            if (titleEl) text += titleEl.textContent + ' ';
-            if (descEl) text += descEl.textContent;
-            card.dataset.searchText = text.toLowerCase();
-
-            if (id && activeSet.has(String(id))) {
-              card.classList.add('is-active');
-            }
-          });
-
-          function updateCardButton(card) {
-            var btn = card.querySelector('.ws-card-cta');
-            if (!btn) return;
-            if (card.classList.contains('is-active')) {
-              btn.textContent = 'Ajouté';
-              btn.classList.add('is-active');
-            } else {
-              btn.textContent = 'Obtenir';
-              btn.classList.remove('is-active');
-            }
-          }
-
-          cards.forEach(function (card) {
-            updateCardButton(card);
-
-            card.addEventListener('click', function (evt) {
-              if (evt.target && evt.target.closest('.ws-card-cta')) {
-                // géré dans le listener du bouton
-                return;
-              }
-              if (evt.target && evt.target.closest('.ws-card-body')) {
-                card.classList.toggle('is-active');
-                updateCardButton(card);
-              }
-            });
-
-            var cta = card.querySelector('.ws-card-cta');
-            if (cta) {
-              cta.addEventListener('click', function (evt) {
-                evt.preventDefault();
-                evt.stopPropagation();
-                card.classList.toggle('is-active');
-                updateCardButton(card);
-              });
-            }
-          });
-
-          function applyFilters() {
-            var activeCatBtn = cats.filter(function (b) {
-              return b.classList.contains('is-active');
-            })[0];
-            var filter = activeCatBtn ? activeCatBtn.getAttribute('data-filter') : 'all';
-            var q = (searchInput && searchInput.value || '').toLowerCase().trim();
-
-            cards.forEach(function (card) {
-              var cat = card.getAttribute('data-cat') || 'infos';
-              var matchesCat = (filter === 'all' || cat === filter);
-              var text = card.dataset.searchText || '';
-              var matchesSearch = (!q || text.indexOf(q) !== -1);
-              card.style.display = (matchesCat && matchesSearch) ? '' : 'none';
-            });
-          }
-
-          cats.forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              cats.forEach(function (b) { b.classList.remove('is-active'); });
-              btn.classList.add('is-active');
-              applyFilters();
-            });
-          });
-
-          if (searchInput) {
-            searchInput.addEventListener('input', function () {
-              applyFilters();
-            });
-          }
-
-          applyFilters();
-
-          if (window.anime) {
-            window.anime({
-              targets: popup.querySelectorAll('.ws-card'),
-              opacity: [0, 1],
-              translateY: [16, 0],
-              duration: 400,
-              delay: window.anime.stagger(40),
-              easing: 'easeOutQuad'
-            });
-          }
-        },
-        preConfirm: function () {
-          var popup = Swal.getPopup();
-          if (!popup) return [];
-          var cards = popup.querySelectorAll('.ws-card');
-          var ids = [];
-          Array.prototype.forEach.call(cards, function (card) {
-            if (card.classList.contains('is-active')) {
-              var id = card.getAttribute('data-id');
-              if (id) ids.push(id);
-            }
-          });
-
-          if (!ids.length) {
-            Swal.showValidationMessage('Sélectionne au moins un widget.');
-            return false;
-          }
-          return ids;
-        }
-      }).then(function (result) {
-        if (result.isConfirmed && result.value && typeof WidgetBoard.applyWidgetSelection === 'function') {
-          var set = new Set();
-          result.value.forEach(function (id) {
-            set.add(String(id));
-          });
-          WidgetBoard.applyWidgetSelection(set);
-        }
-      });
-    };
-  } catch (e) {
-    console.error('Erreur lors de l’initialisation du Widget Store:', e);
-  }
-});
 
 // Empêche la navigation vers la page des comptes
 // lorsque l'on clique sur les widgets en mode édition
@@ -2549,209 +2410,6 @@ window.addEventListener('load', function () {
   }
 });
 
-// Active le redimensionnement libre des widgets via Interact.js
-// pour que l'utilisateur puisse ajuster largeur / hauteur
-// en mode édition, de façon fluide et moderne.
-window.addEventListener('load', function () {
-  try {
-    function setupInteractResizing() {
-      if (!window.WidgetBoard || !window.interact) return;
-
-      var selector = '#widgetBoard .card-ios, #widgetBoard .widget-card';
-
-      // Ajoute une petite poignée dédiée au redimensionnement
-      // dans le coin bas‑droit de chaque widget.
-      function ensureResizeHandle(card) {
-        if (!card || !card.querySelector) return;
-        if (card.querySelector('.widget-resize-handle')) return;
-        var handle = document.createElement('div');
-        handle.className = 'widget-resize-handle';
-        card.appendChild(handle);
-      }
-
-      function attachHandles() {
-        var cards = document.querySelectorAll(selector);
-        Array.prototype.forEach.call(cards, function (card) {
-          ensureResizeHandle(card);
-        });
-      }
-
-      var interactable = null;
-
-      function initResizing() {
-        if (WidgetBoard._interactResizingInit) return;
-        WidgetBoard._interactResizingInit = true;
-
-        attachHandles();
-
-        interactable = window.interact(selector).resizable({
-          // Toutes les bordures sont redimensionnables,
-          // mais on ne valide l'action que si l'utilisateur
-          // a démarré depuis la poignée dans le coin.
-          edges: { left: true, right: true, bottom: true, top: true },
-          inertia: true,
-          listeners: {
-            move: function (event) {
-              var target = event.target;
-              var width = Math.max(220, event.rect.width);
-              var height = Math.max(160, event.rect.height);
-
-              target.style.width = width + 'px';
-              target.style.height = height + 'px';
-
-              // Stocke la taille sur le widget pour la persistance
-              target.dataset.w = String(Math.round(width));
-              target.dataset.h = String(Math.round(height));
-            }
-          },
-          modifiers: window.interact.modifiers ? [
-            window.interact.modifiers.restrictSize({
-              min: { width: 220, height: 160 },
-              max: { width: 900, height: 700 }
-            })
-          ] : []
-        });
-
-        // On s'assure que le resize ne démarre
-        // que si l'utilisateur part de la poignée,
-        // et on désactive temporairement le drag natif.
-        if (interactable && typeof interactable.on === 'function') {
-          interactable.on('resizestart', function (event) {
-            var originalEvent = event && event.event;
-            var fromHandle = originalEvent && originalEvent.target &&
-              originalEvent.target.closest &&
-              originalEvent.target.closest('.widget-resize-handle');
-
-            if (!fromHandle) {
-              if (event.interaction && typeof event.interaction.stop === 'function') {
-                event.interaction.stop();
-              }
-              return;
-            }
-
-            var target = event.target;
-            if (!target) return;
-
-            var draggableAttr = target.getAttribute('draggable');
-            if (draggableAttr != null) {
-              target.dataset._prevDraggable = draggableAttr;
-            }
-            target.setAttribute('draggable', 'false');
-          });
-
-          interactable.on('resizeend', function (event) {
-            var target = event.target;
-            if (!target) return;
-
-            if (target.dataset && Object.prototype.hasOwnProperty.call(target.dataset, '_prevDraggable')) {
-              var prev = target.dataset._prevDraggable;
-              delete target.dataset._prevDraggable;
-              if (prev !== null && prev !== undefined) {
-                target.setAttribute('draggable', prev);
-              }
-            } else {
-              // Si rien n'était défini, on enlève l'attribut pour revenir
-              // au comportement par défaut.
-              target.removeAttribute('draggable');
-            }
-          });
-        }
-      }
-
-      function destroyResizing() {
-        if (!window.interact) return;
-        try {
-          window.interact(selector).unset();
-        } catch (e) {
-          // ignore
-        }
-        WidgetBoard._interactResizingInit = false;
-      }
-
-      // On enrobe setEditing pour brancher l'activation / désactivation
-      // du redimensionnement uniquement en mode édition.
-      var originalSetEditing = WidgetBoard.setEditing;
-      WidgetBoard.setEditing = function (flag) {
-        if (typeof originalSetEditing === 'function') {
-          originalSetEditing.call(WidgetBoard, flag);
-        }
-        if (flag) {
-          attachHandles();
-          initResizing();
-        } else {
-          destroyResizing();
-        }
-      };
-
-      // Étend currentLayout pour inclure la taille px des widgets
-      // dans ce qui est sauvegardé en base (width / height).
-      var originalCurrentLayout = WidgetBoard.currentLayout;
-      WidgetBoard.currentLayout = function () {
-        var layout = [];
-        if (typeof originalCurrentLayout === 'function') {
-          layout = originalCurrentLayout.call(WidgetBoard) || [];
-        }
-        if (!layout || !layout.length) return layout;
-
-        try {
-          var defs = WidgetBoard.defs || [];
-
-          function findElementForWidget(widgetId) {
-            if (!widgetId) return null;
-            var def = null;
-            if (Array.isArray(defs)) {
-              for (var i = 0; i < defs.length; i++) {
-                if (defs[i] && defs[i].id === widgetId) {
-                  def = defs[i];
-                  break;
-                }
-              }
-            } else if (defs[widgetId]) {
-              def = defs[widgetId];
-            }
-            if (!def || !def.selector) return null;
-            var selector = def.selector;
-            try {
-              return document.querySelector('#widgetBoard ' + selector + ', ' + selector);
-            } catch (e) {
-              return null;
-            }
-          }
-
-          layout.forEach(function (row) {
-            if (!row) return;
-            var widgetId = row.widget_id || row.id;
-            var el = findElementForWidget(widgetId);
-            if (!el) return;
-            var w = parseInt(el.dataset.w, 10);
-            var h = parseInt(el.dataset.h, 10);
-            if (w && !isNaN(w)) row.width = w;
-            if (h && !isNaN(h)) row.height = h;
-          });
-        } catch (e) {
-          console.error('Erreur lors de la prise en compte des tailles de widgets:', e);
-        }
-
-        return layout;
-      };
-    }
-
-    // Charge Interact.js dynamiquement si absent
-    if (window.interact) {
-      setupInteractResizing();
-    } else {
-      var script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js';
-      script.async = true;
-      script.onload = function () {
-        setupInteractResizing();
-      };
-      document.head.appendChild(script);
-    }
-  } catch (e) {
-    console.error('Erreur lors de l’activation du redimensionnement Interact.js:', e);
-  }
-});
 
 // Améliore le widget calendrier lorsqu'il est très large :
 // on exploite l'espace horizontal pour afficher
@@ -2853,72 +2511,3 @@ window.addEventListener('load', function () {
   }
 });
 
-// Observe la taille des widgets pour alimenter
-// width / height dans le layout (persistance).
-window.addEventListener('load', function () {
-  try {
-    if (!window.ResizeObserver) return;
-    var board = document.getElementById('widgetBoard');
-    if (!board) return;
-
-    var ro = new ResizeObserver(function (entries) {
-      entries.forEach(function (entry) {
-        var el = entry.target;
-        var rect = entry.contentRect || el.getBoundingClientRect();
-        if (!rect || !rect.width || !rect.height) return;
-        el.dataset.w = String(Math.round(rect.width));
-        el.dataset.h = String(Math.round(rect.height));
-      });
-    });
-
-    function trackSelector(sel) {
-      try {
-        var nodes = board.querySelectorAll(sel);
-        Array.prototype.forEach.call(nodes, function (el) {
-          ro.observe(el);
-        });
-      } catch (e) {
-        // ignore sélecteur invalide
-      }
-    }
-
-    function initResizeObservers() {
-      var selectors = [
-        '.card-ios',
-        '.widget-card',
-        '#calendar',
-        '#waterCard',
-        '#documentsTable',
-        '#signatureCard',
-        '#contactsGrid',
-        '#bankCard',
-        '#rer-list',
-        '#tram-list',
-        '#weatherCard',
-        '.rss-card',
-        '#trash-cards',
-        '#announcement',
-        '#calcWidget'
-      ];
-      selectors.forEach(function (sel) {
-        trackSelector(sel);
-      });
-    }
-
-    initResizeObservers();
-
-    // Suivi des widgets ajoutés ultérieurement
-    var mo = new MutationObserver(function (mutations) {
-      mutations.forEach(function (m) {
-        Array.prototype.forEach.call(m.addedNodes, function (node) {
-          if (!(node instanceof HTMLElement)) return;
-          if (!board.contains(node)) return;
-          initResizeObservers();
-        });
-      });
-    });
-    mo.observe(board, { childList: true, subtree: true });
-  } catch (e) {
-    console.error('Erreur ResizeObserver sur les widgets:', e);
-  }
-});
