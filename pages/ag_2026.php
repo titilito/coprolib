@@ -20,7 +20,7 @@ require_once __DIR__.'/../env.php';
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
   <!-- Style keynote -->
-  <link rel="stylesheet" href="css/ag.css?v=2">
+  <link rel="stylesheet" href="/css/ag.css?v=6">
 </head>
 <body>
 
@@ -49,7 +49,7 @@ require_once __DIR__.'/../env.php';
     <!-- Slide intro -->
     <section data-background-gradient="linear-gradient(115deg,#3b82f6 0%,#06b6d4 100%)">
       <h1 data-anim>Assemblée Générale</h1>
-      <p class="subtitle" data-anim>Copropriété — <?= htmlspecialchars(COPRO_STREET) ?><br><small>Septembre 2025</small></p>
+      <p class="subtitle" data-anim>Copropriété — <?= htmlspecialchars(COPRO_STREET) ?><br><small>Novembre 2026</small></p>
       <div class="sommaire" data-anim>
         <h3>Ordre du jour</h3>
         <ol>
@@ -68,51 +68,54 @@ require_once __DIR__.'/../env.php';
 
     <!-- 1 -->
     <section id="rapport">
-      <h2 data-anim>Rapport du Conseil Syndical</h2>
+      <h2 data-anim>Rapport du Conseil Syndical depuis la dernière AG ....</h2>
 
       <div class="twocol">
         <div data-anim>
           <h3>Contexte</h3>
           <ul class="bullets">
-            <li>Première AG depuis la <strong>passation du 19/09/2024</strong></li>
+            <li>Deuxième AG depuis la <strong>passation du 19/09/2024</strong>. La dernière s’est tenue le 29 septembre 2025.</li>
+          </ul>
+          <ul class="bullets">
+            <li>Exercice du 1er septembre 2025 au 31 août 2026</li>
           </ul>
 
-          <h3 style="margin-top:1rem">Équipements</h3>
+          <h3 style="margin-top:1rem">Travaux effectués</h3>
           <ul class="bullets">
-            <li><strong>Changement du compteur électrique</strong> des parties communes</li>
-            <li><strong>Installation </strong> compteur Linky</li>
-            <li><strong>Boitier à clé </strong>de fermeture du gaz dans les escaliers au RDC</li>
+            <li><strong>Remplacement des câbles électriques vétustes</strong> dans les parties communes entre le RDC et les étages</li>
+            <li><strong>Ajout d'une applique murale extérieure</strong> et changement de celle existante pour un déclenchement automatique</li>
+            <li><strong>Remplacement des luminaires</strong> dans les parties communes</li>
+            <li><strong>Réfection complète des peintures</strong> dans les parties communes (lessivables)</li>
+            <li><strong>Retrait</strong> des 2 antennes TV</li>
           </ul>
         </div>
 
         <div data-anim>
-          <h3>Organisation</h3>
-          <ul class="bullets">
-            <li>Création d’un <strong>mail unique</strong> :
-              <a href="mailto:<?= htmlspecialchars(COPRO_CONTACT_EMAIL) ?>"><?= htmlspecialchars(COPRO_CONTACT_EMAIL) ?></a></li>
-            <li>Centralisation des comptes sur ce <strong>mail unique</strong></li>
-          </ul>
-
           <h3 style="margin-top:1rem">Finances</h3>
           <ul class="bullets">
-            <li>Tous les contrats basculés en <strong>prélèvement SEPA</strong></li>
-            <li>EDF, Eau Île-de-France, MACIF</li>
+            <li>EDF, Eau Île-de-France, MACIF et frais liés au compte bancaire</li>
           </ul>
         </div>
       </div>
     </section>
     <!-- 2 -->
-    <section id="comptes">
-      <h2 data-anim>Vérification des comptes</h2>
-      <p class="subtitle slim" data-anim>Comparatif <strong>Prévu</strong> vs <strong>Réalisé</strong></p>
-      <div class="chart-container" data-anim>
-        <canvas id="chartComptes" width="900" height="460"></canvas>
-      </div>
+    <section>
+      <section id="comptes">
+        <h2 data-anim>Vérification des comptes</h2>
+        <p class="subtitle slim" data-anim>Comparatif <strong>Prévu</strong> vs <strong>Réalisé</strong></p>
+        <div class="chart-container" data-anim>
+          <canvas id="chartComptes" width="900" height="460"></canvas>
+        </div>
+      </section>
+      <section id="comptes-detail">
+        <h2 data-anim>Comptes — Détail par poste</h2>
+        <!-- KPI par poste + graphiques (donut, recettes/dépenses) injectés par JS -->
+      </section>
     </section>
 
     <!-- 3 -->
     <section id="quitus">
-      <h2 data-anim>Quitus de Gestion</h2>
+      <h2 data-anim>Quitus de gestion</h2>
       <div class="twocol">
         <div data-anim>
           <ul class="bullets">
@@ -126,11 +129,7 @@ require_once __DIR__.'/../env.php';
 
     <!-- 4 -->
     <section id="budget">
-      <h2 data-anim>Budget prévisionnel 2025–2026</h2>
-      <p class="subtitle slim" data-anim>
-        Hypothèses : <strong>EDF +10 %</strong> · <strong>Eau = moyenne 24–25</strong> ·
-        <strong>MACIF & Frais stables</strong> · <strong>Recettes +5 %</strong>
-      </p>
+      <h2 data-anim>Budget prévisionnel 2026–2027</h2>
 
       <div class="twocol">
         <!-- Tableau -->
@@ -138,32 +137,33 @@ require_once __DIR__.'/../env.php';
           <table class="budget-table" style="width:100%;border-collapse:collapse">
             <thead>
               <tr>
-                <th style="text-align:left;padding:.6rem 0.5rem;border-bottom:1px solid #e2e8f0;">Poste</th>
-                <th style="text-align:right;padding:.6rem 0.5rem;border-bottom:1px solid #e2e8f0;">Réalisé 2024–2025</th>
-                <th style="text-align:right;padding:.6rem 0.5rem;border-bottom:1px solid #e2e8f0;">Prévision 2025–2026</th>
+                <th style="text-align:left;padding:.4rem 0.5rem;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Poste</th>
+                <th style="text-align:right;padding:.4rem 0.5rem;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Réalisé 2025–2026</th>
+                <th style="text-align:right;padding:.4rem 0.5rem;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Prévision 2026–2027</th>
+                <th style="text-align:right;padding:.4rem 0.5rem;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Évol.</th>
               </tr>
             </thead>
             <tbody id="budgetRows"></tbody>
             <tfoot>
               <tr>
-                <th style="text-align:left;padding:.6rem 0.5rem;border-top:1px solid #e2e8f0;">Total charges</th>
-                <th id="sumReal" style="text-align:right;padding:.6rem 0.5rem;border-top:1px solid #e2e8f0;"></th>
-                <th id="sumPrev" style="text-align:right;padding:.6rem 0.5rem;border-top:1px solid #e2e8f0;"></th>
+                <th style="text-align:left;padding:.4rem 0.5rem;border-top:1px solid #e2e8f0;">Total charges</th>
+                <th id="sumReal" style="text-align:right;padding:.4rem 0.5rem;border-top:1px solid #e2e8f0;"></th>
+                <th id="sumPrev" style="text-align:right;padding:.4rem 0.5rem;border-top:1px solid #e2e8f0;"></th>
+                <th id="sumEvol" class="kpi-delta" style="text-align:right;padding:.4rem 0.5rem;border-top:1px solid #e2e8f0;white-space:nowrap"></th>
               </tr>
             </tfoot>
           </table>
 
-          <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;">
-            <div class="card kpi-card"><p class="kpi-label">Recettes prévues</p><p id="kpiRecettes" class="kpi-val">—</p></div>
-            <div class="card kpi-card"><p class="kpi-label">Appel de fonds (S1)</p><p id="kpiS1" class="kpi-val">—</p></div>
-            <div class="card kpi-card"><p class="kpi-label">Appel de fonds (S2)</p><p id="kpiS2" class="kpi-val">—</p></div>
+          <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px;">
+            <div class="card kpi-card"><p class="kpi-label">Recettes prévues</p><p id="kpiRecettes" class="kpi-val">—</p><p id="kpiRecettesDelta" class="kpi-delta"></p></div>
+            <div class="card kpi-card"><p class="kpi-label">Appel de fonds<span class="kpi-label-sub">S1 · 66 %</span></p><p id="kpiS1" class="kpi-val">—</p><p id="kpiS1Delta" class="kpi-delta"></p></div>
+            <div class="card kpi-card"><p class="kpi-label">Appel de fonds<span class="kpi-label-sub">S2 · 34 %</span></p><p id="kpiS2" class="kpi-val">—</p><p id="kpiS2Delta" class="kpi-delta"></p></div>
           </div>
         </div>
 
         <!-- Donut -->
         <div class="card" data-anim style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
           <canvas id="budgetDonut" width="320" height="320" style="max-width:540px"></canvas>
-          <div class="legend-inline" style="margin-top:.5rem"></div>
         </div>
       </div>
     </section>
@@ -179,7 +179,7 @@ require_once __DIR__.'/../env.php';
         <div data-anim>
           <ul class="bullets">
             <li>Mandat en cours depuis le <strong>19/09/2024</strong></li>
-            <li><strong>1 an</strong> de gestion effectué</li>
+            <li><strong>2 ans</strong> de gestion effectués</li>
             <li>Durée maximale légale : <strong>3 ans</strong></li>
           </ul>
         </div>
@@ -191,7 +191,7 @@ require_once __DIR__.'/../env.php';
           <span>19/09/2024<br>Début</span>
         </div>
         <div class="tl-point now">
-          <span>09/2025<br>1 an</span>
+          <span>09/2026<br>2 ans</span>
         </div>
         <div class="tl-point end">
           <span>09/2027<br>Max 3 ans</span>
@@ -214,7 +214,7 @@ require_once __DIR__.'/../env.php';
         </div>
 
         <div class="card" data-anim>
-          <p><i class="fa-regular fa-people-group" style="font-size:1.4rem;color:#0ea5e9"></i></p>
+          <p><i class="fa-solid fa-people-group" style="font-size:1.4rem;color:#0ea5e9"></i></p>
           <p><strong>Vote attendu :</strong><br> Reconduction ?</p>
         </div>
       </div>
@@ -230,20 +230,6 @@ require_once __DIR__.'/../env.php';
 
   <!-- Liste (rendue par JS) -->
   <ul id="travauxList" class="t-list" data-anim></ul>
-
-  <h3 style="margin-top:1rem">Travaux en suivi (hors vote)</h3>
-  <ul class="t-follow">
-    <li>
-      <span class="badge badge-follow">Devis en cours</span>
-      <strong>Sablage des volets</strong>
-      <span class="t-note">— (Nadine)</span>
-    </li>
-    <li>
-      <span class="badge badge-follow">A prévoir en octobre</span>
-      <strong>Branchement Linky (compteur)</strong>
-      <span class="t-note">— (Thierry)</span>
-    </li>
-  </ul>
 </section>
 
 <!-- 7bis — Détail & votes -->
@@ -254,13 +240,15 @@ require_once __DIR__.'/../env.php';
       <h3 id="tdetailTitle" class="tdetail-title">—</h3>
       <div class="tdetail-actions">
         <button id="tdetailBack" class="btn btn-light">
-          <i class="fa-regular fa-arrow-left-long"></i> Retour
+          <i class="fa-solid fa-arrow-left-long"></i> Retour
         </button>
         <button id="tdetailDelete" class="btn btn-danger">
-          <i class="fa-regular fa-trash"></i> Supprimer
+          <i class="fa-solid fa-trash"></i> Supprimer
         </button>
       </div>
     </div>
+
+    <div id="tdetailMeta" class="tdetail-meta"></div>
 
     <label class="tdetail-label">Notes</label>
     <textarea id="tdetailNote" class="tdetail-note" rows="3" placeholder="Détails, devis, échéance…"></textarea>
@@ -326,11 +314,11 @@ require_once __DIR__.'/../env.php';
       <h2 data-anim>Questions</h2>
       <p class="subtitle slim" data-anim>Échanges libres avec les copropriétaires</p>
 
-      <ul id="qaList" class="qa-list" data-anim"></ul>
+      <ul id="qaList" class="qa-list" data-anim></ul>
 
       <!-- FAB poser une question -->
       <button id="qaFab" class="fab" aria-label="Poser une question" title="Poser une question">
-        <i class="fa-regular fa-comment-medical"></i>
+        <i class="fa-solid fa-comment-medical"></i>
       </button>
 
       <!-- Modale question -->
@@ -355,9 +343,6 @@ require_once __DIR__.'/../env.php';
     <section id="merci" data-background-gradient="linear-gradient(115deg,#06b6d4 0%,#3b82f6 100%)">
       <h2 data-anim>Merci 🙏</h2>
       <p class="subtitle" data-anim>Fin de la séance</p>
-
-      <!-- Canvas confettis -->
-      <canvas id="confetti-canvas"></canvas>
     </section>
 
 
@@ -368,8 +353,7 @@ require_once __DIR__.'/../env.php';
 <script src="https://cdn.jsdelivr.net/npm/reveal.js/dist/reveal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script>window.COPRO_MEETING_TITLE = <?= json_encode('AG Copro — ' . COPRO_STREET . ' — Septembre 2025', JSON_UNESCAPED_UNICODE) ?>;</script>
-<script src="js/ag.js?v=2"></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script>window.COPRO_MEETING_TITLE = <?= json_encode('AG Copro — ' . COPRO_STREET . ' — Novembre 2026', JSON_UNESCAPED_UNICODE) ?>;</script>
+<script src="/js/ag_2026.js?v=9"></script>
 </body>
 </html>

@@ -84,283 +84,168 @@ function initUserDropdown(){
   });
 }
 
-/* ---- Search (desktop) ---- */
-/* ---- Search (desktop) ---- */
-function initSearch(boot){
-  const input = document.getElementById('globalSearch');
-  const box   = document.getElementById('searchResults');
-  const isAdmin = (boot?.user?.role === 'admin');
-  if (!input || !box) return;
+/* ---- Recherche globale : palette (bouton loupe / touche « / ») ----
+ * Plein écran sur mobile, fenêtre centrée sur grand écran.
+ * Moteur et rendu partagés : js/search_core.js (window.CoproSearch).
+ */
+function initSearchPalette(boot){
+  const S = window.CoproSearch;
+  const btnToggle = document.getElementById('mobileSearchToggle');
+  const panel     = document.getElementById('mobileSearch');
+  const input     = document.getElementById('mobileSearchInput');
+  const btnClear  = document.getElementById('mobileSearchClear');
+  const btnClose  = document.getElementById('mobileSearchClose');
+  const form      = document.getElementById('mobileSearchForm');
+  const box       = document.getElementById('mobileSearchResults');
+  const status    = document.getElementById('mobileSearchStatus');
+  const allLink   = document.getElementById('mobileSearchAll');
+  if (!btnToggle || !panel || !input || !box || !S) return;
 
-  // Pages rapides
-  const navItems = [
-    { label:'Accueil',       icon:'fa-solid fa-house',         url:'index.php'     },
-    { label:'Documents',     icon:'fa-regular fa-folder-open', url:'documents.php' },
-    { label:'Consommation eau',      icon:'fa-regular fa-water',url:'index.php#waterCard'  },
-    { label:'Contacts',      icon:'fa-regular fa-address-book',url:'index.php#contactsCard'  },
-    { label:'Météo',         icon:'fa-regular fa-sun',         url:'index.php#weatherCard'     },
-    { label:'Actualités',    icon:'fa-regular fa-rss',         url:'index.php#rssCard'},
-    { label:'Profil',        icon:'fa-regular fa-user',        url:'profile.php'   },
+  const isAdmin = boot?.user?.role === 'admin';
+  const quick = [
+    { label:'Documents',   icon:'fa-regular fa-folder-open',  url:'documents.php' },
+    { label:'Calendrier',  icon:'fa-regular fa-calendar',     url:'calendar.php' },
+    { label:'Eau',         icon:'fa-solid fa-faucet-drip',    url:'water_consumption.php' },
+    { label:'Électricité', icon:'fa-solid fa-bolt',           url:'electricity_consumption.php' },
+    { label:'Banque',      icon:'fa-solid fa-building-columns', url:'bank.php' },
+    { label:'Profil',      icon:'fa-regular fa-user',         url:'profile.php' },
   ];
-  if (isAdmin) navItems.push({ label:'Paramètres', icon:'fa-regular fa-gear', url:'admin.php' });
+  if (isAdmin) quick.push({ label:'Paramètres', icon:'fa-solid fa-gear', url:'admin.php' });
 
+  const nav = S.keyNav(box, input);
   let timer = null;
-  let lastQ = '';
+  let seq = 0;
+  let lastOpener = null;
 
-  const esc = (s)=>String(s??'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[m]));
-  const escAttr = (s)=>esc(s).replace(/"/g,'&quot;');
+  const resultsUrl = (q, scope) => `search.php?q=${encodeURIComponent(q)}${scope && scope !== 'all' ? `&scope=${encodeURIComponent(scope)}` : ''}`;
 
-  function truncateFileName(name, max = 56){
-    const s = String(name || '');
-    if (s.length <= max) return s;
-    const dot = s.lastIndexOf('.');
-    const ext = (dot > 0 && dot >= s.length - 12) ? s.slice(dot) : '';
-    const base = ext ? s.slice(0, dot) : s;
-    const keep = Math.max(8, max - 1 - ext.length);
-    const left = Math.ceil(keep * 0.6);
-    const right = keep - left;
-    return base.slice(0, left) + '…' + base.slice(base.length - right) + ext;
+  function setLoading(on){ panel.classList.toggle('is-loading', on); }
+
+  function renderIdle(){
+    nav.reset();
+    allLink.hidden = true;
+    const rec = S.recent();
+    box.innerHTML = `
+      ${rec.length ? `
+        <section class="sr-group sr-group--plain">
+          <header class="sr-group__head"><i class="fa-solid fa-clock-rotate-left"></i><span>Recherches récentes</span></header>
+          <div class="sr-chips">
+            ${rec.map(r => `<span class="sr-chip-wrap"><button type="button" class="sr-chip" data-recent="${S.esc(r)}">${S.esc(r)}</button><button type="button" class="sr-chip-x" data-forget="${S.esc(r)}" aria-label="Oublier « ${S.esc(r)} »"><i class="fa-solid fa-xmark"></i></button></span>`).join('')}
+          </div>
+        </section>` : ''}
+      <section class="sr-group sr-group--plain">
+        <header class="sr-group__head"><i class="fa-solid fa-bolt-lightning"></i><span>Accès rapide</span></header>
+        <div class="sr-quick">
+          ${quick.map((q, i) => `<a class="sr-quick__item" href="${q.url}" style="--i:${i}"><i class="${q.icon}"></i><span>${S.esc(q.label)}</span></a>`).join('')}
+        </div>
+      </section>
+      <p class="sr-tip"><i class="fa-regular fa-lightbulb"></i> Cherche dans le <strong>contenu</strong> des documents (texte OCR), les contacts, le compte bancaire (montants compris), le calendrier, les annonces et les actus.</p>`;
+    status.textContent = '';
   }
 
-  function section(title, itemsHtml){
-    if (!itemsHtml) return '';
-    return `
-      <div class="sep"></div>
-      <div class="group-head small px-2 py-1 text-muted">${title}</div>
-      ${itemsHtml}
-    `;
-  }
-
-  function render(groups){
-    const parts = [];
-
-    // Pages (fonctions)
-    if (groups.nav?.length){
-      parts.push(`
-        <div class="group-head small px-2 py-1 text-muted">Fonctionnalités</div>
-        ${groups.nav.map(i => `
-          <a class="item" href="${i.url}">
-            <i class="${i.icon}"></i>
-            <span>${esc(i.label)}</span>
-          </a>`).join('')}
-      `);
-    }
-
-    // Documents
-    if (groups.docs?.length){
-      const html = groups.docs.map(d => `
-        <a class="item" href="${escAttr(d.url)}" title="${escAttr(d.name)}">
-          <i class="fa-regular fa-file-lines"></i>
-          <span class="flex-grow-1">
-            ${esc(truncateFileName(d.name, 56))}
-            <span class="badge ms-2">${esc(d.type)}</span>
-          </span>
-          <span class="small">${esc(d.date)}</span>
-        </a>`).join('');
-      parts.push(section('Documents', html));
-    }
-
-    // Contacts
-    if (groups.contacts?.length){
-      const html = groups.contacts.map(c => `
-        <a class="item" href="index.php?csearch=${encodeURIComponent(c.name)}#contactsCard" title="${escAttr(c.name)}">
-          <i class="fa-regular fa-address-card"></i>
-          <span class="flex-grow-1">
-            ${esc(c.name)} ${c.company ? `<span class="text-muted">· ${esc(c.company)}</span>`:''}
-            ${c.category ? `<span class="badge ms-2">${esc(c.category)}</span>`:''}
-          </span>
-          <span class="small">${esc(c.phone || c.email || '')}</span>
-        </a>
-      `).join('');
-      parts.push(section('Contacts', html));
-    }
-
-    // Actualités (flux RSS)
-    if (groups.news?.length){
-      const html = groups.news.map(n => `
-        <a class="item" href="${escAttr(n.link)}" target="_blank" rel="noopener">
-          <i class="fa-regular fa-rss"></i>
-          <span class="flex-grow-1">
-            ${esc(n.title)}
-            ${n.date ? `<span class="badge ms-2">${esc(n.date)}</span>`:''}
-          </span>
-          <span class="small">${esc(n.source || 'Actualités')}</span>
-        </a>
-      `).join('');
-      parts.push(section('Actualités', html));
-    }
-
-    if (groups.query){
-      parts.push(`
-        <div class="sep"></div>
-        <a class="item all-results" href="search.php?q=${encodeURIComponent(groups.query)}">
-          <i class="fa-solid fa-arrow-right"></i>
-          <span>Voir tous les résultats pour « ${esc(groups.query)} »</span>
-        </a>
-      `);
-    }
-
-    if (!parts.length){ box.hidden = true; box.innerHTML=''; return; }
-    box.innerHTML = parts.join('');
-    // scroll doux si on clique sur une ancre #id de la même page
-    box.querySelectorAll('a.item[href*="#"]').forEach(a=>{
-      a.addEventListener('click', (e)=>{
-        const href = a.getAttribute('href');
-        if (href.startsWith('index.php#')) {
-          e.preventDefault();
-          const targetId = href.split('#')[1];
-          const targetEl = document.getElementById(targetId);
-          if (targetEl) {
-            targetEl.scrollIntoView({ behavior:'smooth', block:'start' });
-            box.hidden = true; // ferme la box résultats
-          } else {
-            // fallback → redirection
-            window.location.href = href;
-          }
-        }
-      });
-    });
-
-    box.hidden = false;
-  }
-
-  function goToResultsPage(){
-    const q = input.value.trim();
-    if (!q) return;
-    window.location.href = `search.php?q=${encodeURIComponent(q)}`;
-  }
-
-  input.addEventListener('keydown', (e)=>{
-    if (e.key === 'Enter'){
-      e.preventDefault();
-      goToResultsPage();
-    }
-  });
-
-  input.addEventListener('input', ()=>{
-    const q = input.value.trim().toLowerCase();
-    clearTimeout(timer);
-
-    if (!q){ box.hidden = true; box.innerHTML = ''; lastQ = ''; return; }
-
-    // 1) Pages immédiates
-    const navRes = navItems.filter(i => i.label.toLowerCase().includes(q));
-    render({ nav: navRes, docs: [], contacts: [], news: [], query: q });
-
-    // 2) Debounce puis fetch en // (docs + contacts + actu)
-    timer = setTimeout(()=>{
-      lastQ = q;
-
-      const pDocs = fetch(`search_documents.php?q=${encodeURIComponent(q)}`)
-        .then(r => r.ok ? r.json() : [])
-        .catch(()=>[]);
-
-      const pContacts = fetch(`api/contacts_search.php?q=${encodeURIComponent(q)}&limit=6`)
-        .then(r => r.ok ? r.json() : { items:[] })
-        .then(j => Array.isArray(j.items) ? j.items : [])
-        .catch(()=>[]);
-
-      const pNews = fetch(`api/rss_search.php?q=${encodeURIComponent(q)}&limit=6`)
-        .then(r => r.ok ? r.json() : { items:[] })
-        .then(j => Array.isArray(j.items) ? j.items : [])
-        .catch(()=>[]);
-
-      Promise.all([pDocs, pContacts, pNews]).then(([docs, contacts, news])=>{
-        // anti-glitch si l’utilisateur a déjà retapé autre chose
-        if (input.value.trim().toLowerCase() !== lastQ) return;
-        render({ nav: navRes, docs: docs || [], contacts, news, query: q });
-      });
-    }, 180);
-  });
-
-  // ouverture au focus (suggestions)
-  input.addEventListener('focus', ()=>{
-    render({ nav: navItems, docs: [], contacts: [], news: [] });
-  });
-
-  // fermeture douce
-  input.addEventListener('blur', ()=> setTimeout(()=>{ box.hidden = true; }, 150));
-}
-
-
-/* ---- Search (mobile panel) ---- */
-function initMobileSearch(){
-  const btnToggle   = document.getElementById('mobileSearchToggle');
-  const panel       = document.getElementById('mobileSearch');        // wrapper
-  const backdrop    = panel?.querySelector('.ms-backdrop');
-  const input       = document.getElementById('mobileSearchInput');
-  const btnClear    = document.getElementById('mobileSearchClear');
-  const btnClose    = document.getElementById('mobileSearchClose');
-  const form        = document.getElementById('mobileSearchForm');
-  const resultsBox  = document.getElementById('mobileSearchResults');
-  const desktopInput= document.getElementById('globalSearch');
-
-  if (!btnToggle || !panel) return;
-
-  function openPanel(){
-    panel.hidden = false;
-    requestAnimationFrame(()=>{
-      panel.classList.add('show');
-      btnToggle.setAttribute('aria-expanded','true');
-      if (desktopInput && desktopInput.value && !input.value) {
-        input.value = desktopInput.value;
+  async function run(q){
+    const my = ++seq;
+    setLoading(true);
+    if (!box.querySelector('.sr-group:not(.sr-group--plain)')) box.innerHTML = S.renderSkeleton(4);
+    try{
+      const res = await S.query(q, { limit: 4 });
+      if (my !== seq) return;
+      nav.reset();
+      const total = res.groups.reduce((n, g) => n + g.total, 0);
+      if (!res.groups.length){
+        box.innerHTML = S.renderEmpty(q);
+        allLink.hidden = true;
+        status.textContent = 'Aucun résultat';
+      } else {
+        box.innerHTML = S.renderGroups(res.groups, { moreHref: g => resultsUrl(q, g.key) });
+        allLink.hidden = false;
+        allLink.href = resultsUrl(q);
+        allLink.innerHTML = `Tous les résultats (${total}) <i class="fa-solid fa-arrow-right"></i>`;
+        status.textContent = `${total} résultat${total > 1 ? 's' : ''}`;
+        box.scrollTop = 0;
       }
-      input?.focus({ preventScroll:true });
-      performSearch(input?.value || '');
-      document.addEventListener('keydown', onEsc, true);
+    }catch(err){
+      if (err?.name === 'AbortError') return;
+      if (my === seq) box.innerHTML = S.renderError(err?.message || 'Erreur réseau');
+    }finally{
+      if (my === seq) setLoading(false);
+    }
+  }
+
+  function onInput(){
+    const q = input.value.trim();
+    btnClear.hidden = !input.value;
+    clearTimeout(timer);
+    if (q.length < 2){ seq++; setLoading(false); renderIdle(); return; }
+    timer = setTimeout(() => run(q), 160);
+  }
+
+  function openPanel(prefill){
+    lastOpener = document.activeElement;
+    panel.hidden = false;
+    panel.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('ms-lock');
+    if (typeof prefill === 'string') input.value = prefill;
+    requestAnimationFrame(() => {
+      panel.classList.add('show');
+      btnToggle.setAttribute('aria-expanded', 'true');
+      input.focus({ preventScroll: true });
+      input.select();
+      onInput();
     });
   }
   function closePanel(){
+    if (panel.hidden) return;
     panel.classList.remove('show');
-    btnToggle.setAttribute('aria-expanded','false');
-    document.removeEventListener('keydown', onEsc, true);
-    setTimeout(()=>{ panel.hidden = true; }, 180);
-  }
-  function onEsc(e){ if (e.key === 'Escape') closePanel(); }
-
-  function clearQuery(){
-    if (input) input.value = '';
-    if (desktopInput) desktopInput.value = '';
-    if (resultsBox) resultsBox.innerHTML = '';
-    input?.focus();
+    panel.setAttribute('aria-hidden', 'true');
+    btnToggle.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('ms-lock');
+    setTimeout(() => { panel.hidden = true; }, 200);
+    (lastOpener && lastOpener.focus) ? lastOpener.focus({ preventScroll: true }) : btnToggle.focus();
   }
 
-  function performSearch(q){
-    if (!resultsBox) return;
-    resultsBox.innerHTML = '';
-    const query = String(q || '').trim();
-    if (!query) return;
-
-    // Démo : 3 liens “mockés” ; branche ton endpoint si tu en as un
-    const mk = (href, icon, label) => {
-      const a = document.createElement('a');
-      a.href = href; a.className = 'item';
-      a.innerHTML = `<i class="${icon}"></i><span>${escapeHtml(label)}</span>`;
-      return a;
-    };
-    resultsBox.append(
-      mk('documents.php', 'fa-regular fa-folder-open', `Documents contenant « ${query} »`),
-      mk('messages.php', 'fa-regular fa-messages',     `Conversations avec « ${query} »`),
-      mk('index.php',     'fa-solid fa-house',         'Retour à l’accueil')
-    );
-  }
-
-  btnToggle.addEventListener('click', openPanel);
+  btnToggle.addEventListener('click', () => openPanel());
   btnClose?.addEventListener('click', closePanel);
-  backdrop?.addEventListener('click', closePanel);
-  btnClear?.addEventListener('click', clearQuery);
+  panel.querySelector('.ms-backdrop')?.addEventListener('click', closePanel);
+  btnClear?.addEventListener('click', () => { input.value = ''; onInput(); input.focus(); });
+  input.addEventListener('input', onInput);
 
-  input?.addEventListener('input', ()=>{
-    if (desktopInput) desktopInput.value = input.value;
-    performSearch(input.value);
+  input.addEventListener('keydown', (e) => {
+    if (nav.handle(e)) return;
+    if (e.key === 'Escape'){ e.preventDefault(); closePanel(); }
+  });
+  panel.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape'){ e.preventDefault(); closePanel(); return; }
+    // Piège à focus simple : Tab reste dans la palette
+    if (e.key === 'Tab'){
+      const f = Array.from(panel.querySelectorAll('input, button:not([hidden]), a[href]:not([hidden])')).filter(el => el.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+    }
   });
 
-  form?.addEventListener('submit', (e)=>{
+  // Clic sur un résultat → mémorise la recherche
+  box.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-recent]');
+    if (chip){ input.value = chip.dataset.recent; onInput(); input.focus(); return; }
+    const x = e.target.closest('[data-forget]');
+    if (x){ S.forget(x.dataset.forget); renderIdle(); input.focus(); return; }
+    if (e.target.closest('a')) S.remember(input.value);
+  });
+  allLink?.addEventListener('click', () => S.remember(input.value));
+
+  form?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const q = input?.value.trim();
-    if (!q) return;
-    window.location.href = `search.php?q=${encodeURIComponent(q)}`;
+    const q = input.value.trim();
+    if (q.length < 2) return;
+    S.remember(q);
+    window.location.href = resultsUrl(q);
   });
+
+  // API pour les autres scripts (ex. raccourci « / »)
+  window.openGlobalSearch = openPanel;
 }
 
 /* ---- Notifications panel ---- */
@@ -472,12 +357,9 @@ function initShortcuts(){
 
     if (!typing && e.key === '/'){
       e.preventDefault();
-      // sur mobile on ouvre le panneau, sinon focus input desktop
-      if (window.matchMedia('(max-width: 768px)').matches) {
-        document.getElementById('mobileSearchToggle')?.click();
-      } else {
-        document.getElementById('globalSearch')?.focus();
-      }
+      // Barre de recherche inline masquée à toutes les tailles : le
+      // panneau de recherche (bouton loupe) est l'unique point d'entrée.
+      document.getElementById('mobileSearchToggle')?.click();
     }
     if (!typing && (e.key === 'n' || e.key === 'N')){
       e.preventDefault();
@@ -491,8 +373,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
   const boot = getHeaderBoot();
   initThemeSwitch();
   initUserDropdown();
-  initSearch(boot);          // Desktop search
-  initMobileSearch();        // Mobile search (nouveau)
+  initSearchPalette(boot);   // Recherche globale (palette)
   initNotifications(boot?.notifications || []);
   initShortcuts();
 });

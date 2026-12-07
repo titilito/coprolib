@@ -85,14 +85,41 @@
       if (!el) return;
       const cal = new FullCalendar.Calendar(el, {
         initialView: 'dayGridMonth',
-        height: 'auto',
+        height: '100%', // remplit le widget (redimensionnable) et scrolle en interne si besoin
         nowIndicator: true,
         headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek' },
         locale: 'fr',
-        events: [] // à alimenter si besoin
+        events(fetchInfo, success, failure) {
+          fetch('get_events.php', { credentials: 'same-origin' })
+            .then(r => r.ok ? r.json() : Promise.reject(r.status))
+            .then(data => {
+              success(data);
+              requestAnimationFrame(() => window.updateCalendarWideLayout?.());
+            })
+            .catch(failure);
+        }
       });
       cal.render();
       window._calendar = cal;
+
+      // Le widget peut être redimensionné (GridStack) : FullCalendar doit
+      // recalculer sa mise en page quand sa taille change.
+      const gridStackItem = el.closest('.grid-stack-item');
+      if (gridStackItem && window.ResizeObserver) {
+        let raf = null;
+        new ResizeObserver(() => {
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(() => cal.updateSize());
+        }).observe(gridStackItem);
+      }
+
+      // FullCalendar calcule la largeur de ses colonnes (table-layout:fixed)
+      // au moment du rendu. Si la police (Inter) finit de charger après coup,
+      // ou si GridStack termine son placement après ce rendu initial, les
+      // colonnes ne sont plus alignées avec le texte réel : on force un
+      // recalcul une fois que ces deux éléments sont stabilisés.
+      document.fonts?.ready?.then(() => cal.updateSize());
+      setTimeout(() => cal.updateSize(), 400);
     }
     return { init };
   })();
@@ -114,6 +141,7 @@
       if (window.jQuery?.fn?.DataTable) {
         window.jQuery('#documentsTable').DataTable({
           paging: false, searching: false, info: false, ordering: true, autoWidth: false,
+          order: [], // conserve l'ordre du serveur (déposé le plus récent en premier)
           columnDefs: [{ targets: 'col-doc-name', width: '40%' }],
           language: { url: 'https://cdn.datatables.net/plug-ins/1.13.8/i18n/fr-FR.json' }
         });
@@ -253,174 +281,36 @@
         });
     }
 
-    return { water, bills };
+    function electricity() {
+      const el = $('#electricityChart');
+      if (!el || !window.Chart) return;
+
+      fetch('electricity_series.php')
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(json => {
+          const labels = json.labels || [];
+          const data   = json.values || [];
+          new Chart(el.getContext('2d'), {
+            type: 'bar',
+            data: { labels, datasets: [{ label: 'kWh', data, backgroundColor: '#f59e0b' }] },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              scales: {
+                x: { grid: { color: getCss('--stroke') || '#e5e7eb' } },
+                y: { grid: { color: getCss('--stroke') || '#e5e7eb' } }
+              },
+              plugins: { legend: { display: false } }
+            },
+            plugins: [chartBgPlugin]
+          });
+        })
+        .catch(() => { /* silencieux */ });
+    }
+
+    return { water, bills, electricity };
   })();
 
-  /* -----------------------------
-   * Transport (recherche d'arrêt + sens + prochains départs)
-   * ----------------------------- */
-  const Transport = (() => {
-    const LS_KEY = 'transport_stop_pref';
-    // Raccourcis vers des arrêts connus (utile tant que la recherche PRIM/Navitia
-    // n'est pas disponible sur cette clé — voir api/transport_search.php).
-    const PRESETS = [
-      { id: 'STIF:StopPoint:Q:59179:', name: 'Parc André Malraux (Tram T6)', direction: 'Châtillon - Montrouge' },
-      { id: 'STIF:StopPoint:Q:43125:', name: 'Fontenay-aux-Roses (RER B)', direction: null }
-    ];
-    let input, resultsBox, directionSelect, list, presetsBox;
-    let searchTimer = null;
-    let searchSeq = 0;
-    let departures = [];
-    let selectedStop = null; // { id, name }
-    let preferredDirection = null;
-
-    function loadPref() {
-      try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); }
-      catch { return null; }
-    }
-    function savePref(stop) {
-      try { localStorage.setItem(LS_KEY, JSON.stringify(stop)); } catch { /* silencieux */ }
-    }
-
-    function renderResults(items, message) {
-      resultsBox.innerHTML = '';
-      if (message) {
-        resultsBox.innerHTML = `<div class="transport-stop-item transport-stop-error">${escapeHtml(message)}</div>`;
-        resultsBox.classList.add('show');
-        return;
-      }
-      if (!items.length) { resultsBox.classList.remove('show'); return; }
-      items.forEach(it => {
-        const div = document.createElement('div');
-        div.className = 'transport-stop-item';
-        div.textContent = it.name;
-        on(div, 'click', () => selectStop(it));
-        resultsBox.appendChild(div);
-      });
-      resultsBox.classList.add('show');
-    }
-
-    async function searchStops(q) {
-      if (q.length < 2) { renderResults([]); return; }
-      const seq = ++searchSeq;
-      try {
-        const r = await fetch('api/transport_search.php?q=' + encodeURIComponent(q), { credentials: 'same-origin' });
-        const j = await r.json();
-        if (seq !== searchSeq) return; // réponse obsolète (une recherche plus récente est en cours)
-        if (j.success === false) renderResults([], j.message || 'Recherche indisponible pour le moment.');
-        else renderResults(j.items || []);
-      } catch {
-        if (seq === searchSeq) renderResults([], 'Recherche indisponible pour le moment.');
-      }
-    }
-
-    function selectStop(stop, direction) {
-      selectedStop = stop;
-      preferredDirection = direction || null;
-      input.value = stop.name;
-      renderResults([]);
-      savePref(stop);
-      renderPresetsActive();
-      loadDepartures();
-    }
-
-    function renderPresets() {
-      if (!presetsBox) return;
-      presetsBox.innerHTML = PRESETS.map(p => `
-        <button type="button" class="transport-preset" data-id="${escapeHtml(p.id)}">
-          ${escapeHtml(p.name)}${p.direction ? ` <span class="transport-preset-dir">→ ${escapeHtml(p.direction)}</span>` : ''}
-        </button>`).join('');
-      presetsBox.querySelectorAll('.transport-preset').forEach(btn => {
-        const preset = PRESETS.find(p => p.id === btn.dataset.id);
-        on(btn, 'click', () => preset && selectStop({ id: preset.id, name: preset.name }, preset.direction));
-      });
-      renderPresetsActive();
-    }
-
-    function renderPresetsActive() {
-      if (!presetsBox) return;
-      presetsBox.querySelectorAll('.transport-preset').forEach(btn => {
-        btn.classList.toggle('is-active', !!selectedStop && btn.dataset.id === selectedStop.id);
-      });
-    }
-
-    function renderDepartures() {
-      const dirFilter = directionSelect.value;
-      const filtered = dirFilter ? departures.filter(d => d.dest === dirFilter) : departures;
-      list.innerHTML = '';
-      if (!filtered.length) {
-        list.innerHTML = '<div class="text-muted small">Aucun départ trouvé.</div>';
-        return;
-      }
-      filtered.slice(0, 8).forEach(it => {
-        const div = document.createElement('div');
-        div.className = 'rail-item';
-        div.innerHTML = `
-          <span class="badge text-bg-light">${escapeHtml(it.line || '?')}</span>
-          <span class="dest">${escapeHtml(it.dest || '-')}</span>
-          <span class="time">${escapeHtml(it.time || '-')}</span>`;
-        list.appendChild(div);
-      });
-    }
-
-    function populateDirections() {
-      const dests = Array.from(new Set(departures.map(d => d.dest).filter(Boolean)));
-      directionSelect.innerHTML = '<option value="">Toutes les directions</option>'
-        + dests.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
-      directionSelect.disabled = dests.length === 0;
-      directionSelect.value = (preferredDirection && dests.includes(preferredDirection)) ? preferredDirection : '';
-    }
-
-    async function loadDepartures() {
-      if (!selectedStop) return;
-      list.innerHTML = '<div class="text-muted small">Chargement…</div>';
-      try {
-        const r = await fetch('api/transport_departures.php?stop_id=' + encodeURIComponent(selectedStop.id), { credentials: 'same-origin' });
-        const j = await r.json();
-        if (!j.success) throw new Error(j.message || 'Erreur');
-        departures = j.items || [];
-        populateDirections();
-        if (!departures.length) {
-          list.innerHTML = '<div class="text-muted small">Aucune donnée temps réel disponible pour cet arrêt pour le moment (réseau non couvert par l’abonnement PRIM actuel, ou pas de passage imminent).</div>';
-          return;
-        }
-        renderDepartures();
-      } catch {
-        list.innerHTML = '<div class="text-muted small">Impossible de récupérer les horaires pour le moment.</div>';
-      }
-    }
-
-    function init() {
-      input = $('#transportStopInput');
-      resultsBox = $('#transportStopResults');
-      directionSelect = $('#transportDirection');
-      list = $('#transportDepartures');
-      presetsBox = $('#transportPresets');
-      if (!input || !list) return;
-
-      renderPresets();
-
-      on(input, 'input', () => {
-        clearTimeout(searchTimer);
-        const q = input.value.trim();
-        searchTimer = setTimeout(() => searchStops(q), 300);
-      });
-      on(document, 'click', (e) => {
-        if (!resultsBox.contains(e.target) && e.target !== input) renderResults([]);
-      });
-      on(directionSelect, 'change', renderDepartures);
-
-      const pref = loadPref();
-      if (pref?.id) {
-        selectedStop = pref;
-        input.value = pref.name || '';
-        renderPresetsActive();
-        loadDepartures();
-      }
-    }
-
-    return { init };
-  })();
+  /* Transport : voir js/transport_widget.js (favoris ligne + arrêt + sens) */
 
   /* -----------------------------
    * Poubelles (demain)
@@ -523,7 +413,7 @@
         order: 6,
         width: 1,
         label: 'Compte bancaire',
-        icon: 'fa-regular fa-building-columns',
+        icon: 'fa-solid fa-building-columns',
         desc: 'Solde calculé, seuils d’alerte et dernières opérations.'
       },
       {
@@ -550,7 +440,7 @@
         order: 10,
         width: 1,
         label: 'Actualités de la ville',
-        icon: 'fa-regular fa-rss',
+        icon: 'fa-solid fa-rss',
         desc: 'Dernières actualités de Fontenay-aux-Roses.'
       },
       {
@@ -568,7 +458,7 @@
         order: 12,
         width: 1,
         label: 'Annonces',
-        icon: 'fa-regular fa-bullhorn',
+        icon: 'fa-solid fa-bullhorn',
         desc: 'Messages importants du syndic ou du conseil syndical.'
       },
       {
@@ -762,10 +652,10 @@
       chrome.className = 'widget-chrome';
       chrome.innerHTML = `
         <button type="button" class="widget-btn widget-resize" title="Changer la taille">
-          <i class="fa-regular fa-up-right-and-down-left-from-center"></i>
+          <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
         </button>
         <button type="button" class="widget-btn widget-close" title="Supprimer le widget">
-          <i class="fa-regular fa-xmark"></i>
+          <i class="fa-solid fa-xmark"></i>
         </button>`;
       card.appendChild(chrome);
     }
@@ -1528,37 +1418,25 @@
       card?.classList.toggle('is-empty', !has);
     }
 
+    // Signature dans une modale plein écran ; la page embarquée prévient quand fermer.
     function openSignature(docId){
-      const url = `sign_document.php?document_id=${encodeURIComponent(docId)}`;
-
-      if (!modal || !frame) {
-        window.location.assign(url);
+      const url = `sign_document.php?document_id=${encodeURIComponent(docId)}&embed=1`;
+      const instance = (modal && frame) ? window.bootstrap?.Modal?.getOrCreateInstance(modal) : null;
+      if (!instance) {
+        window.location.assign(url.replace('&embed=1', ''));
         return true;
       }
-
-      // basic placeholder while iframe charge
-      frame.src = 'about:blank';
-      frame.dataset.loading = 'true';
-
-      const instance = window.bootstrap?.Modal?.getOrCreateInstance(modal);
-      instance?.show();
-
-      // charge la page dans l’iframe
       frame.src = url;
-
-      // fallback si l'iframe ne charge pas (bloqueur, erreur, etc.)
-      const fallback = setTimeout(() => {
-        if (frame.dataset.loading === 'true') {
-          window.open(url, '_blank', 'noopener');
-        }
-      }, 1200);
-
-      frame.addEventListener('load', () => {
-        frame.dataset.loading = 'false';
-        clearTimeout(fallback);
-      }, { once: true });
-
+      instance.show();
       return true;
+    }
+
+    function onFrameMessage(e){
+      if (e.origin !== window.location.origin || e.source !== frame?.contentWindow) return;
+      const type = e.data?.type;
+      if (type !== 'sign:close' && type !== 'sign:done') return;
+      window.bootstrap?.Modal?.getInstance(modal)?.hide();
+      if (type === 'sign:done') window.location.reload(); // rafraîchit le widget
     }
 
     function bind(){
@@ -1574,7 +1452,8 @@
         }
       };
       document.body.addEventListener('click', handler, { passive: false });
-      modal?.addEventListener('hidden.bs.modal', ()=>{ if (frame) frame.src = ''; });
+      window.addEventListener('message', onFrameMessage);
+      modal?.addEventListener('hidden.bs.modal', ()=>{ if (frame) frame.src = 'about:blank'; });
     }
 
     function init(){
@@ -1694,12 +1573,12 @@ const Messages = (() => {
    * ----------------------------- */
 document.addEventListener('DOMContentLoaded', () => {
   Theme.init();
-  WidgetBoard.init();
+  // WidgetBoard.init(); // remplacé par js/dashboard.js (GridStack) — voir index.php
   Calendar.init();
   Documents.init();
   Charts.water();
   Charts.bills();
-  Transport.init();
+  Charts.electricity();
   Trash.load();
   Announcement.render();
   EventModal.init();
@@ -1772,7 +1651,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="cc-body">
           ${c.phone ? `<div class="cc-row"><i class="fa-solid fa-phone me-2"></i><a href="${esc(call)}">${esc(c.phone)}</a></div>`:''}
           ${c.email ? `<div class="cc-row"><i class="fa-regular fa-envelope me-2"></i><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>`:''}
-          ${c.website ? `<div class="cc-row"><i class="fa-regular fa-globe me-2"></i><a href="${esc(c.website)}" target="_blank" rel="noopener">${esc(c.website)}</a></div>`:''}
+          ${c.website ? `<div class="cc-row"><i class="fa-solid fa-globe me-2"></i><a href="${esc(c.website)}" target="_blank" rel="noopener">${esc(c.website)}</a></div>`:''}
           ${c.address ? `<div class="cc-row"><i class="fa-regular fa-map me-2"></i><span>${esc(c.address)}</span></div>`:''}
           ${c.notes ? `<div class="cc-notes small text-muted mt-1">${esc(c.notes)}</div>`:''}
         </div>
@@ -2067,10 +1946,10 @@ const RSS = (() => {
           <div class="rss-desc">${esc(it.text)}</div>
           <div class="rss-actions">
             <a class="btn btn-sm btn-outline-secondary" href="${esc(it.link)}" target="_blank" rel="noopener">
-              <i class="fa-regular fa-up-right-from-square me-1"></i>Lire
+              <i class="fa-solid fa-up-right-from-square me-1"></i>Lire
             </a>
             <button class="btn btn-sm btn-outline-light js-copy" data-url="${esc(it.link)}">
-              <i class="fa-regular fa-link me-1"></i>Copier le lien
+              <i class="fa-solid fa-link me-1"></i>Copier le lien
             </button>
           </div>
         </div>
@@ -2177,7 +2056,7 @@ document.addEventListener('DOMContentLoaded', () => {
     items.slice(0,5).forEach(t=>{
       const sign = Number(t.amount) >= 0 ? 'plus' : 'minus';
       const icon = sign === 'plus' ? 'fa-regular fa-circle-up' : 'fa-regular fa-circle-down';
-      const aDoc = t.doc_id ? `<a class="btn btn-xs btn-outline-secondary ms-2" href="document.php?id=${t.doc_id}" title="Ouvrir pièce jointe"><i class="fa-regular fa-paperclip"></i></a>` : '';
+      const aDoc = t.doc_id ? `<a class="btn btn-xs btn-outline-secondary ms-2" href="document.php?id=${t.doc_id}" title="Ouvrir pièce jointe"><i class="fa-solid fa-paperclip"></i></a>` : '';
       const div = document.createElement('div');
       div.className = 'bank-item';
       div.innerHTML = `

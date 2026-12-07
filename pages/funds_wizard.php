@@ -98,7 +98,7 @@ $CSRF = $_SESSION['csrf_token'];
         </div>
       </div>
       <div class="ft">
-        <button id="prefill" class="btn tone"><i class="fa-regular fa-wand-magic-sparkles"></i> Auto-remplir</button>
+        <button id="prefill" class="btn tone"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-remplir</button>
         <div class="spacer"></div>
         <button class="btn next primary">Étape suivante</button>
       </div>
@@ -107,7 +107,7 @@ $CSRF = $_SESSION['csrf_token'];
     <!-- STEP 2: Relevés d’eau -->
     <div class="card step" data-step="2" aria-hidden="true">
       <div class="hd">
-        <h3><i class="fa-regular fa-droplet"></i> 2) Relevés d’eau</h3>
+        <h3><i class="fa-solid fa-droplet"></i> 2) Relevés d’eau</h3>
         <div class="hint">Si aucun relevé depuis plus d’un mois, ils sont à faire avant de continuer.</div>
       </div>
       <div class="bd">
@@ -125,7 +125,7 @@ $CSRF = $_SESSION['csrf_token'];
             <label class="label small">Surcharge %</label>
             <input id="waterPct" class="input w120" type="number" value="10">
           </div>
-          <button id="waterReload" class="btn tone"><i class="fa-regular fa-rotate"></i> Actualiser</button>
+          <button id="waterReload" class="btn tone"><i class="fa-solid fa-rotate"></i> Actualiser</button>
           <button id="saveWaterReadings" class="btn tone"><i class="fa-regular fa-floppy-disk"></i> Enregistrer</button>
           <span id="waterMsg" class="muted"></span>
         </div>
@@ -141,7 +141,7 @@ $CSRF = $_SESSION['csrf_token'];
     <!-- STEP 3: Factures -->
     <div class="card step" data-step="3" aria-hidden="true">
       <div class="hd">
-        <h3><i class="fa-regular fa-file-invoice"></i> 3) Valider les factures N-1</h3>
+        <h3><i class="fa-solid fa-file-invoice"></i> 3) Valider les factures N-1</h3>
         <div class="hint">Passe-les en revue, corrige les champs, et associe le document.</div>
       </div>
       <div class="bd">
@@ -157,7 +157,7 @@ $CSRF = $_SESSION['csrf_token'];
           <div class="split-left">
             <div id="list" class="inv-list empty">
               <div class="empty-state">
-                <i class="fa-regular fa-inbox"></i>
+                <i class="fa-solid fa-inbox"></i>
                 <div>Aucune facture chargée pour cette période</div>
                 <small class="muted">Continue, tu pourras revenir plus tard.</small>
               </div>
@@ -171,14 +171,14 @@ $CSRF = $_SESSION['csrf_token'];
                   <div id="docMeta" class="doc-meta">—</div>
                 </div>
                 <div class="doc-nav">
-                  <button id="docPrev" class="btn tone btn-mini"><i class="fa-regular fa-arrow-left"></i></button>
-                  <button id="docNext" class="btn tone btn-mini"><i class="fa-regular fa-arrow-right"></i></button>
+                  <button id="docPrev" class="btn tone btn-mini"><i class="fa-solid fa-arrow-left"></i></button>
+                  <button id="docNext" class="btn tone btn-mini"><i class="fa-solid fa-arrow-right"></i></button>
                   <a id="docOpen" class="btn tone btn-mini hidden" target="_blank">Ouvrir</a>
                 </div>
               </div>
               <div id="docView" class="doc-view"></div>
               <div id="docMissing" class="doc-missing show">
-                <i class="fa-regular fa-file-circle-xmark"></i>
+                <i class="fa-solid fa-file-circle-xmark"></i>
                 <div>Aucun document associé.</div>
               </div>
               <div class="doc-search">
@@ -263,7 +263,7 @@ $CSRF = $_SESSION['csrf_token'];
           <div id="apPrevCard" class="ap-prev-card muted">Sélectionnez un appartement pour voir le détail.</div>
           <div class="per-app-actions">
             <button id="genPdf" class="btn tone"><i class="fa-regular fa-file-pdf"></i> Générer PDF</button>
-            <a id="dlPdf" class="btn tone hidden" target="_blank"><i class="fa-regular fa-download"></i> Télécharger</a>
+            <a id="dlPdf" class="btn tone hidden" target="_blank"><i class="fa-solid fa-download"></i> Télécharger</a>
             <button id="mailPdf" class="btn tone"><i class="fa-regular fa-envelope"></i> Préparer le mail</button>
             <span id="pdfMsg" class="muted"></span>
           </div>
@@ -272,7 +272,7 @@ $CSRF = $_SESSION['csrf_token'];
       <div class="ft">
         <button class="btn prev tone">Précédent</button>
         <div class="spacer"></div>
-        <button id="create" class="btn primary"><i class="fa-regular fa-circle-plus"></i> Créer l’appel</button>
+        <button id="create" class="btn primary"><i class="fa-solid fa-circle-plus"></i> Créer l’appel</button>
       </div>
     </div>
 

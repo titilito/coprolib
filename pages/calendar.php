@@ -142,7 +142,7 @@ if (!isset($_SESSION['user_id'])) { header('Location: login.php'); exit; }
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.14/index.global.min.js"></script>
-  <script src="js/calendar.js"></script>
+  <script src="js/calendar.js?v=<?= @filemtime(__DIR__ . '/../js/calendar.js') ?: 1 ?>"></script>
 
   <?php include __DIR__.'/../footer.php'; ?>
 </body>

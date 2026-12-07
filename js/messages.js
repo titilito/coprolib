@@ -83,7 +83,7 @@
     const bubble=document.createElement('div'); bubble.className='bubble'; bubble.innerHTML=`<div class="content">${linkify(escapeHTML(m.body||''))}</div><div class="meta"><span>${fmtTime(m.created_at)}</span>${m.sender_id===ME?`<span class="status">${statusIcon(m.status)}</span>`:''}</div>`;
     if(m.sender_id===ME){ el.appendChild(bubble); el.appendChild(av);} else { el.appendChild(av); el.appendChild(bubble);} return el;
   }
-  function statusIcon(st){ if(st==='sending')return'<i class="fa-regular fa-clock"></i>'; if(st==='sent')return'<i class="fa-regular fa-check"></i>'; if(st==='read')return'<i class="fa-regular fa-check-double"></i>'; if(st==='error')return'<i class="fa-regular fa-triangle-exclamation" title="Échec"></i>'; return''; }
+  function statusIcon(st){ if(st==='sending')return'<i class="fa-regular fa-clock"></i>'; if(st==='sent')return'<i class="fa-solid fa-check"></i>'; if(st==='read')return'<i class="fa-solid fa-check-double"></i>'; if(st==='error')return'<i class="fa-solid fa-triangle-exclamation" title="Échec"></i>'; return''; }
 
   // Infinite older
   const thread=$('#thread'); thread?.addEventListener('scroll',()=>{ if(thread.scrollTop<60){ const cur=state.current; const cursor=state.cursors.get(cur)||{}; if(cursor.before) loadMessages(cur,true); } });

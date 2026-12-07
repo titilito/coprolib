@@ -10,8 +10,10 @@ if (!defined('APP_HEADER_ASSETS')) {
   // Dépendances DU HEADER (autonomie du composant)
   echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
   echo '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">';
+  echo '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
   echo '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">';
-  echo '<link rel="stylesheet" href="css/header.css">';
+  echo '<link rel="stylesheet" href="css/tokens.css?v=1">';
+  echo '<link rel="stylesheet" href="css/header.css?v=' . (@filemtime(__DIR__ . '/css/header.css') ?: 2) . '">';
   echo '<link rel="icon" href="favicon.ico" />';
 
   // Helper global pour scripts legacy qui appellent `output(...)`
@@ -19,7 +21,8 @@ if (!defined('APP_HEADER_ASSETS')) {
 
   // ⚠️ Bootstrap JS AVANT header.js (ordre important)
   echo '<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>';
-  echo '<script src="js/header.js" defer></script>';
+  echo '<script src="js/search_core.js?v=' . (@filemtime(__DIR__ . '/js/search_core.js') ?: 1) . '" defer></script>';
+  echo '<script src="js/header.js?v=' . (@filemtime(__DIR__ . '/js/header.js') ?: 1) . '" defer></script>';
 }
 
 $userId   = (int)($_SESSION['user_id'] ?? 0);
@@ -171,7 +174,7 @@ function render_avatar(string $class, ?string $avatarUrl, string $initials, stri
       </div>
 
       <!-- 🔎 Bouton recherche mobile -->
-      <button class="action only-mobile" type="button" id="mobileSearchToggle" aria-expanded="false" aria-controls="mobileSearch">
+      <button class="action only-mobile" type="button" id="mobileSearchToggle" aria-expanded="false" aria-controls="mobileSearch" aria-label="Rechercher (raccourci /)" title="Rechercher ( / )">
         <i class="fa-solid fa-magnifying-glass"></i>
       </button>
 
@@ -188,7 +191,7 @@ function render_avatar(string $class, ?string $avatarUrl, string $initials, stri
       <div class="title"><i class="fa-regular fa-bell"></i> Notifications</div>
       <div class="actions">
         <button id="markAllRead" class="btn btn-ghost" type="button"><i class="fa-regular fa-circle-check"></i> Tout lire</button>
-        <button id="closeNotif" class="btn btn-ghost" type="button" aria-label="Fermer"><i class="fa-regular fa-xmark"></i></button>
+        <button id="closeNotif" class="btn btn-ghost" type="button" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
       </div>
     </div>
     <div id="notifList" class="notif-list"></div>
@@ -196,21 +199,34 @@ function render_avatar(string $class, ?string $avatarUrl, string $initials, stri
   </div>
 </header>
 
-<!-- Mobile Search Panel -->
-<div id="mobileSearch" class="mobile-search" hidden aria-hidden="true" role="dialog" aria-label="Recherche">
+<!-- Palette de recherche globale (plein écran sur mobile, fenêtre centrée sur grand écran) -->
+<div id="mobileSearch" class="mobile-search" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Recherche">
   <div class="ms-backdrop" data-close></div>
   <div class="ms-panel">
     <form id="mobileSearchForm" class="ms-form" role="search" autocomplete="off">
-      <i class="fa-solid fa-magnifying-glass ms-ico"></i>
-      <input id="mobileSearchInput" type="search" placeholder="Rechercher…" />
-      <button type="button" class="ms-clear" id="mobileSearchClear" title="Effacer">
-        <i class="fa-regular fa-circle-xmark"></i>
+      <span class="ms-ico" aria-hidden="true">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <span class="ms-spinner"></span>
+      </span>
+      <input id="mobileSearchInput" type="search" enterkeyhint="search"
+             placeholder="Documents, contacts, transactions, événements…"
+             role="combobox" aria-expanded="true" aria-controls="mobileSearchResults" aria-autocomplete="list" />
+      <button type="button" class="ms-clear" id="mobileSearchClear" title="Effacer" aria-label="Effacer" hidden>
+        <i class="fa-solid fa-circle-xmark"></i>
       </button>
-      <button type="button" class="ms-close" id="mobileSearchClose" title="Fermer">
-        <i class="fa-regular fa-xmark"></i>
+      <button type="button" class="ms-close" id="mobileSearchClose" title="Fermer" aria-label="Fermer">
+        <span class="ms-close__txt">Annuler</span><kbd class="ms-close__kbd">Échap</kbd>
       </button>
     </form>
+    <div class="ms-progress" aria-hidden="true"></div>
     <div id="mobileSearchResults" class="ms-results" role="listbox" aria-label="Résultats"></div>
+    <div class="ms-status visually-hidden" id="mobileSearchStatus" aria-live="polite"></div>
+    <footer class="ms-foot" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd> naviguer</span>
+      <span><kbd>↵</kbd> ouvrir</span>
+      <span><kbd>/</kbd> rechercher partout</span>
+      <a class="ms-foot__all" id="mobileSearchAll" href="search.php" hidden>Tous les résultats <i class="fa-solid fa-arrow-right"></i></a>
+    </footer>
   </div>
 </div>
 
@@ -233,11 +249,11 @@ function render_avatar(string $class, ?string $avatarUrl, string $initials, stri
     <nav class="off-list">
       <a href="index.php" class="off-item">
         <i class="fa-solid fa-house off-ico"></i><span>Accueil</span>
-        <i class="fa-regular fa-chevron-right off-chev"></i>
+        <i class="fa-solid fa-chevron-right off-chev"></i>
       </a>
       <a href="documents.php" class="off-item">
         <i class="fa-regular fa-folder-open off-ico"></i><span>Documents</span>
-        <i class="fa-regular fa-chevron-right off-chev"></i>
+        <i class="fa-solid fa-chevron-right off-chev"></i>
       </a>
     </nav>
 
@@ -246,7 +262,7 @@ function render_avatar(string $class, ?string $avatarUrl, string $initials, stri
       <nav class="off-list">
         <a href="admin.php" class="off-item">
           <i class="fa-solid fa-gear off-ico"></i><span>Paramètres</span>
-          <i class="fa-regular fa-chevron-right off-chev"></i>
+          <i class="fa-solid fa-chevron-right off-chev"></i>
         </a>
       </nav>
     <?php endif; ?>

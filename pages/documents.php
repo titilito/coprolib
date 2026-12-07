@@ -321,6 +321,7 @@ unset($_SESSION['flash']);
 
   <!-- Page CSS -->
   <link rel="stylesheet" href="css/documents.css?v=<?= @filemtime(__DIR__.'/../css/documents.css') ?: time() ?>">
+  <link rel="stylesheet" href="css/ocr_fx.css?v=<?= @filemtime(__DIR__.'/../css/ocr_fx.css') ?: 1 ?>">
   <!-- GSAP (optionnel) -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 </head>
@@ -503,15 +504,16 @@ unset($_SESSION['flash']);
               </button>
             </div>
             <button id="pvOpen"  class="btn btn-ghost">
-              <i class="fa-regular fa-up-right-from-square me-1"></i> Ouvrir
+              <i class="fa-solid fa-up-right-from-square me-1"></i> Ouvrir
             </button>
             <button id="pvClose" class="btn btn-ghost" aria-label="Fermer">
-              <i class="fa-regular fa-xmark"></i>
+              <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
         </div>
         <div class="pane-body">
           <iframe id="pvFrame" src="" frameborder="0"></iframe>
+          <img id="pvImage" class="is-hidden" alt="" draggable="false">
         </div>
       </div>
     </div>
@@ -676,6 +678,7 @@ unset($_SESSION['flash']);
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js" defer></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+<script src="js/ocr_fx.js?v=<?= @filemtime(__DIR__.'/../js/ocr_fx.js') ?: 1 ?>" defer></script>
 <script src="js/documents.js?v=<?= @filemtime(__DIR__.'/../js/documents.js') ?: time() ?>" defer></script>
 <?php if (!empty($flash)): ?>
 <script>

@@ -1,0 +1,190 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================
+ * Dashboard (index.php) — KPI tiles, board toolbar, et un
+ * nouvel habillage de carte pour les widgets. Direction :
+ * sobre, neutre, un seul accent bleu discret. Pas de dégradé,
+ * pas de "glow" — ni en clair, ni en sombre.
+ *
+ * Ces règles sont scopées sous .grid-stack : les pages qui
+ * utilisent encore .card-ios hors du dashboard (bank.php...)
+ * gardent leur rendu actuel (css/home.css), inchangé.
+ * ========================================================= */
+
+@layer components {
+  /* ---------- Page shell ---------- */
+  .dash-shell{
+    @apply mx-auto w-full max-w-[1600px] px-4 sm:px-5 py-5 flex flex-col gap-5;
+  }
+
+  /* ---------- KPI tiles ---------- */
+  .kpi-grid{
+    @apply grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4;
+  }
+  .kpi-tile{
+    @apply relative flex items-center gap-3 rounded-[var(--radius)] p-4;
+    background: var(--panel);
+    border: 1px solid var(--stroke);
+    box-shadow: var(--shadow);
+  }
+  .kpi-tile-icon{
+    @apply grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] text-[.95rem];
+    background: color-mix(in srgb, var(--brand) 10%, transparent);
+    color: var(--brand);
+  }
+  .kpi-tile-title{
+    color: var(--muted);
+    @apply text-[.7rem] font-semibold uppercase tracking-wide;
+  }
+  .kpi-tile-val{ color: var(--ink); @apply text-xl font-bold leading-tight mt-0.5; }
+
+  /* ---------- Board toolbar ---------- */
+  .board-toolbar{
+    @apply flex flex-wrap items-end justify-between gap-3;
+  }
+  .board-toolbar h2{
+    color: var(--ink);
+    @apply text-base sm:text-lg font-bold tracking-tight m-0;
+  }
+  .board-toolbar p{
+    color: var(--muted);
+    @apply text-xs sm:text-sm m-0 mt-0.5;
+  }
+  .board-toolbar-actions{ @apply flex items-center gap-2; }
+  .board-btn{
+    @apply inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold;
+    background: var(--ink);
+    color: var(--bg);
+    border: 1px solid transparent;
+  }
+  .board-btn:hover{ filter: brightness(1.15); }
+  .board-btn:active{ transform: scale(.97); }
+
+  /* =======================================================
+   * GridStack board
+   * ======================================================= */
+  .grid-stack{ background: transparent; }
+
+  .grid-stack-item-content{
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius);
+    overflow: hidden;
+    inset: 5px !important;
+    /* Le contenu de chaque widget s'adapte à SA taille (pas au viewport) */
+    container-type: inline-size;
+    container-name: widget;
+  }
+
+  /* ---- Habillage de carte (remplace le rendu "glassy" de .card-ios
+     à l'intérieur du tableau de bord uniquement) ---- */
+  .grid-stack .card-ios{
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    margin: 0 !important;
+    background: var(--panel) !important;
+    backdrop-filter: none !important;
+    border: 1px solid var(--stroke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .grid-stack .card-hd{
+    cursor: grab;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+  .grid-stack .card-hd:active{ cursor: grabbing; }
+  .grid-stack .card-hd h3{
+    min-width: 0;
+    font-size: .86rem !important;
+    font-weight: 600 !important;
+  }
+  .grid-stack .card-bd{
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  /* Listes potentiellement longues : scroll interne volontaire et plafonné
+     (comme n'importe quel widget "activité récente"). */
+  .grid-stack .card-bd:has(table),
+  .grid-stack .card-bd:has(.contacts-grid),
+  .grid-stack .card-bd:has(.rss-scroll){
+    overflow: auto;
+  }
+  /* FullCalendar gère son propre scroll interne (height:'100%' dans home.js) :
+     la carte ne doit ni le clipper (overflow:visible ferait déborder) ni
+     ajouter un second scroll (overflow:auto ferait un double scrollbar). */
+  .grid-stack .card-bd:has(#calendar){
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .grid-stack .card-bd:has(#calendar) #calendar{
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+  }
+
+  /* Icône de widget : petite pastille plate, accent unique */
+  .grid-stack .card-hd h3 i:first-child,
+  .grid-stack .card-hd > i.wicon{
+    color: var(--brand);
+  }
+
+  .widget-grip{
+    color: var(--muted-2);
+    opacity: .4;
+    font-size: .8rem;
+    flex: 0 0 auto;
+  }
+  .grid-stack-item-content:hover .widget-grip{ opacity: .85; }
+
+  /* Bouton retirer : discret, révélé au survol de la carte */
+  .widget-remove{
+    @apply inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[.68rem];
+    background: transparent;
+    color: var(--muted-2);
+    margin-left: auto;
+    opacity: 0;
+  }
+  .grid-stack-item-content:hover .widget-remove,
+  .widget-remove:focus-visible{ opacity: 1; }
+  .widget-remove:hover{ background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+
+  /* Poignées de resize GridStack : toujours visibles, sobres */
+  .ui-resizable-handle{ opacity: .5 !important; }
+  .grid-stack-item:hover .ui-resizable-handle{ opacity: 1 !important; }
+  .ui-resizable-se{
+    width: 16px !important; height: 16px !important;
+    right: 4px !important; bottom: 4px !important;
+    background: linear-gradient(135deg, transparent 0 46%, var(--stroke) 46% 54%, transparent 54%) !important;
+    border-radius: 0 !important;
+  }
+  .ui-resizable-e{ width: 8px !important; right: -1px !important; }
+  .ui-resizable-e::after{
+    content:''; position:absolute; top:50%; right:2px; width:3px; height:28px;
+    transform: translateY(-50%); border-radius:3px; background: var(--stroke);
+  }
+  .ui-resizable-s{ height: 8px !important; bottom: -1px !important; }
+  .ui-resizable-s::after{
+    content:''; position:absolute; left:50%; bottom:2px; height:3px; width:28px;
+    transform: translateX(-50%); border-radius:3px; background: var(--stroke);
+  }
+
+  .grid-stack-placeholder > .placeholder-content{
+    border-radius: var(--radius) !important;
+    background: color-mix(in srgb, var(--brand) 8%, transparent) !important;
+    border: 2px dashed color-mix(in srgb, var(--brand) 35%, transparent) !important;
+  }
+
+  /* ---- Le contenu s'adapte à la taille du widget (container queries) ---- */
+  @container widget (max-width: 300px){
+    .grid-stack .card-hd{ padding: 10px 12px !important; }
+    .grid-stack .card-hd h3{ font-size: .78rem !important; }
+    .grid-stack .card-bd{ padding: 10px 12px !important; }
+    .grid-stack .kpi-tile-title{ display: none; }
+  }
+}

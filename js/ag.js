@@ -272,20 +272,23 @@
       wrap.className = 'charges-wrap';
       wrap.style.cssText = 'margin-top:.75rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;font-size:.95rem';
       wrap.innerHTML = `
-        <div class="card"><strong>Eau</strong><div>${sum('Eau')}</div></div>
-        <div class="card"><strong>Assurance</strong><div>${sum('Assurance')}</div></div>
-        <div class="card"><strong>EDF</strong><div>${sum('EDF')}</div></div>
-        <div class="card"><strong>Frais bancaires</strong><div>${sum('Frais bancaires')}</div></div>
+        <div class="card kpi-card"><p class="kpi-label">Eau</p><p class="kpi-val">${sum('Eau')}</p></div>
+        <div class="card kpi-card"><p class="kpi-label">Assurance</p><p class="kpi-val">${sum('Assurance')}</p></div>
+        <div class="card kpi-card"><p class="kpi-label">EDF</p><p class="kpi-val">${sum('EDF')}</p></div>
+        <div class="card kpi-card"><p class="kpi-label">Frais bancaires</p><p class="kpi-val">${sum('Frais bancaires')}</p></div>
       `;
       host.appendChild(wrap);
     }
   }
 
   // util: verrouille surface de rendu (évite toute boucle responsive)
-  function lockCanvasSize(canvas, fallbackW, fallbackH){
+  // forceW/forceH : à utiliser quand le canvas partage son parent avec d'autres
+  // canvas (ex. grille 2 colonnes) — la largeur du PARENT n'est alors pas la
+  // largeur réelle allouée au canvas.
+  function lockCanvasSize(canvas, fallbackW, fallbackH, forceW, forceH){
     const host = canvas.parentElement;
-    const w = Math.max(320, Math.floor(host?.clientWidth  || fallbackW || 600));
-    const h = Math.max(200, Math.floor(host?.clientHeight || fallbackH || 360));
+    const w = Math.max(320, Math.floor(forceW || host?.clientWidth  || fallbackW || 600));
+    const h = Math.max(200, Math.floor(forceH || host?.clientHeight || fallbackH || 360));
     // Attributs = surface de rendu, pas seulement CSS
     canvas.width  = w;
     canvas.height = h;
@@ -362,10 +365,15 @@
       return canvas;
     }
 
+    // Largeur réelle d'une colonne de la grille 2 colonnes (pas la largeur du
+    // wrap entier, sinon Chart.js dessine 2x trop large et le rendu final,
+    // écrasé dans la colonne par le CSS, paraît étiré verticalement).
+    const repartColW = Math.max(240, Math.floor(((wrap.clientWidth || 960) - 16) / 2));
+
     // 2) Donut dépenses
     if (window.Chart){
       const pie = ensureCanvas('pieCharges');
-      lockCanvasSize(pie, pie.parentElement.clientWidth || 520, 360);
+      lockCanvasSize(pie, null, 360, repartColW);
       const donutLabels = catOrder;
       const donutData   = donutLabels.map(k => +(byCat[k]||0).toFixed(2));
 
@@ -388,7 +396,7 @@
     // 3) Barres horizontales Recettes vs Dépenses
     if (window.Chart){
       const tb = ensureCanvas('barTotals');
-      lockCanvasSize(tb, tb.parentElement.clientWidth || 520, 220);
+      lockCanvasSize(tb, null, 220, repartColW);
       tb._chartInstance = new Chart(tb.getContext('2d'), {
         type:'bar',
         data:{
@@ -513,14 +521,6 @@
           animation:{ duration:900, easing:'easeOutCubic' }
         }
       });
-
-      // légende inline
-      const legend = host.querySelector('.legend-inline');
-      if (legend){
-        legend.innerHTML = ORDER.map((k,i)=>(
-          `<span><span class="dot" style="background:${colors[i]};margin-right:6px"></span>${LABELS[k]}</span>`
-        )).join(' ');
-      }
     }
   }
 
@@ -597,7 +597,7 @@
                 ? `<span class="badge">${tall.pour} ✓</span><span class="badge badge-warn">${tall.contre} ✗</span><span class="badge badge-info">${tall.abs} Abs</span>`
                 : `<span class="badge badge-muted">Non voté</span>`
               }
-              <i class="fa-regular fa-chevron-right t-row-ico" aria-hidden="true"></i>
+              <i class="fa-solid fa-chevron-right t-row-ico" aria-hidden="true"></i>
             </div>
           </li>`;
       }).join('');

@@ -36,13 +36,13 @@ if ($stmt=$conn->prepare('SELECT username, profile_picture FROM users WHERE id=?
   <!-- Sidebar: Conversations -->
   <aside class="msg-sidebar" aria-label="Conversations">
     <div class="sb-head">
-      <div class="sb-title"><i class="fa-regular fa-messages"></i><span>Conversations</span></div>
+      <div class="sb-title"><i class="fa-regular fa-comments"></i><span>Conversations</span></div>
       <div class="sb-actions">
         <button id="btnNewConv" class="btn-ghost" title="Nouvelle conversation"><i class="fa-regular fa-plus"></i></button>
       </div>
     </div>
     <div class="sb-search">
-      <i class="fa-regular fa-magnifying-glass"></i>
+      <i class="fa-solid fa-magnifying-glass"></i>
       <input id="convSearch" type="search" placeholder="Rechercher…" autocomplete="off" />
       <kbd class="kbd">⌘K</kbd>
     </div>
@@ -63,7 +63,7 @@ if ($stmt=$conn->prepare('SELECT username, profile_picture FROM users WHERE id=?
       </div>
       <div class="th-actions">
         <button id="btnMarkRead" class="btn-ghost" title="Tout marquer comme lu"><i class="fa-regular fa-envelope-open"></i></button>
-        <button id="btnMore" class="btn-ghost" title="Options"><i class="fa-regular fa-ellipsis"></i></button>
+        <button id="btnMore" class="btn-ghost" title="Options"><i class="fa-solid fa-ellipsis"></i></button>
       </div>
     </header>
 
@@ -76,7 +76,7 @@ if ($stmt=$conn->prepare('SELECT username, profile_picture FROM users WHERE id=?
 
     <footer class="composer-wrap">
       <form id="composerForm" class="composer" autocomplete="off">
-        <button type="button" id="btnAttach" class="btn-ghost" title="Joindre"><i class="fa-regular fa-paperclip"></i></button>
+        <button type="button" id="btnAttach" class="btn-ghost" title="Joindre"><i class="fa-solid fa-paperclip"></i></button>
         <textarea id="composerInput" name="body" rows="1" placeholder="Écrire un message… (Entrée = envoyer, ⇧+Entrée = retour)"></textarea>
         <button type="submit" id="btnSend" class="btn-primary" title="Envoyer"><i class="fa-regular fa-paper-plane"></i></button>
       </form>
@@ -92,12 +92,12 @@ if ($stmt=$conn->prepare('SELECT username, profile_picture FROM users WHERE id=?
     <div class="modal-card">
       <div class="modal-head">
         <strong>Nouvelle conversation</strong>
-        <button class="btn-ghost" data-close><i class="fa-regular fa-xmark"></i></button>
+        <button class="btn-ghost" data-close><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
         <label class="field">Destinataire</label>
         <div class="user-search">
-          <i class="fa-regular fa-magnifying-glass"></i>
+          <i class="fa-solid fa-magnifying-glass"></i>
           <input id="userSearch" type="search" placeholder="Nom, email…" autocomplete="off" />
         </div>
         <div id="userResults" class="user-results"></div>

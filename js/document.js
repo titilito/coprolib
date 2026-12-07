@@ -22,7 +22,7 @@
   }
 
   // --- Copier dans le presse-papiers (HTTPS + fallback)
-  async function copyToClipboard(text){
+  async function copyToClipboard(text, okMsg='Lien copié'){
     try{
       if (navigator.clipboard && window.isSecureContext){
         await navigator.clipboard.writeText(text);
@@ -38,7 +38,7 @@
         document.body.removeChild(ta);
         if (!ok) throw new Error('execCommand failed');
       }
-      toast('success','Lien copié');
+      toast('success', okMsg);
     }catch(err){
       alertSwal('error','Copie impossible',`Copiez manuellement :\n${text}`);
     }
@@ -159,33 +159,67 @@
       }
     }
     $('#wow-btn-share')?.addEventListener('click', shareFlow);
-    $('#wow-fab-share')?.addEventListener('click', shareFlow);
 
-    // Relancer OCR
-    const runOCR = () => {
-      if (!IS_ADMIN) return;
-      (window.Swal ? Swal.fire({
-        title:"Relancer l’OCR ?",
-        icon:'question', showCancelButton:true, confirmButtonText:'Oui'
-      }) : Promise.resolve({isConfirmed: confirm('Relancer l’OCR ?')}))
-      .then(async res => {
-        if (!res.isConfirmed) return;
-        try{
-          const r = await fetch('relancer_ocr.php', {
-            method:'POST',
-            headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({ document_id: DOC.id, file_path: DOC.path })
-          });
-          const j = await r.json();
-          if (j?.success) toast('success','OCR relancé');
-          else alertSwal('error','Erreur', j?.error || "Échec relance OCR");
-        }catch{
-          alertSwal('error','Erreur',"Échec relance OCR");
-        }
-      });
+    // Relancer OCR — animation plein écran (js/ocr_fx.js)
+    const IMG_EXT = ['jpg','jpeg','png','gif','bmp','webp','tif','tiff'];
+    let ocrBusy = false;
+    const runOCR = async () => {
+      if (!IS_ADMIN || ocrBusy) return;
+      ocrBusy = true;
+      const isImg = IMG_EXT.includes(String(DOC.ext || '').toLowerCase());
+      const fx = window.OcrFx?.open({ image: isImg ? DOC.path : null, name: DOC.name, expectedSeconds: isImg ? 8 : 5 });
+      const minShow = new Promise(r => setTimeout(r, 2400)); // laisse le temps de voir le scan
+      try{
+        const r = await fetch('relancer_ocr.php', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ document_id: DOC.id })
+        });
+        const j = await r.json().catch(() => null);
+        await minShow;
+        if (!j?.success) throw new Error(j?.error || `Le serveur a répondu ${r.status}`);
+        updateOcrPanel(j.text || '');
+        DOC.hasOCR = true;
+        if (!fx){ toast('success', `OCR terminé (${j.chars} caractères)`); return; }
+        const choice = await fx.success(j);
+        if (choice === 'view') showOcrTab();
+      }catch(err){
+        await minShow;
+        const msg = err instanceof Error ? err.message : String(err);
+        fx ? fx.error(msg) : alertSwal('error', 'Erreur', msg);
+      }finally{
+        ocrBusy = false;
+      }
     };
+
+    function updateOcrPanel(text){
+      const panel = document.querySelector('.wow-panel[data-panel="ocr"]');
+      if (!panel) return;
+      let ta = panel.querySelector('#wow-ocr-text');
+      if (!ta){
+        panel.innerHTML = `
+          <div class="doc-ocr__bar">
+            <span class="doc-ocr__hint">Texte reconnu automatiquement (OCR)</span>
+            <button type="button" id="wow-ocr-copy" class="doc-btn doc-btn--sm"><i class="fa-regular fa-copy"></i><span>Copier</span></button>
+          </div>
+          <textarea id="wow-ocr-text" readonly aria-label="Texte OCR"></textarea>`;
+        ta = panel.querySelector('#wow-ocr-text');
+        panel.querySelector('#wow-ocr-copy')?.addEventListener('click', () => { if (ta.value) copyToClipboard(ta.value, 'Texte copié'); });
+      }
+      ta.value = text;
+    }
+
+    function showOcrTab(){
+      document.querySelector('.wow-tab[data-tab="ocr"]')?.click();
+      const ta = document.getElementById('wow-ocr-text');
+      const side = document.getElementById('wow-side');
+      side?.scrollIntoView({ behavior:'smooth', block:'start' });
+      if (ta){
+        ta.scrollTop = 0;
+        ta.classList.remove('is-fresh'); void ta.offsetWidth; ta.classList.add('is-fresh');
+      }
+    }
     $('#wow-btn-ocr')?.addEventListener('click', runOCR);
-    $('#wow-fab-ocr')?.addEventListener('click', runOCR);
 
     // Signature (ouvre la modale Bootstrap)
     $('#wow-btn-sign')?.addEventListener('click', (e)=>{
@@ -215,7 +249,7 @@ function initSignatureFlow(){
     submitBtn?.setAttribute('disabled', 'disabled');
     submitBtn?.classList.add('disabled');
     try {
-      const r = await fetch('process_signature.php', { method: 'POST', body: fd });
+      const r = await fetch('process_signature.php', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } });
       const payload = await r.json().catch(() => null);
       if (!r.ok || !payload) throw new Error('Réponse invalide du serveur.');
       if (!payload.success) throw new Error(payload.error || "Impossible de préparer la signature.");
@@ -248,9 +282,62 @@ function initSignatureFlow(){
     tabs.forEach(t => {
       t.addEventListener('click', () => {
         const k = t.dataset.tab;
-        tabs.forEach(x => x.classList.toggle('is-active', x === t));
-        panels.forEach(p => p.classList.toggle('is-active', p.dataset.panel === k));
+        activate(k);
       });
+    });
+    function activate(k){
+      tabs.forEach(x => { const on = x.dataset.tab === k; x.classList.toggle('is-active', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      panels.forEach(p => p.classList.toggle('is-active', p.dataset.panel === k));
+    }
+    const fromHash = location.hash.replace('#','');
+    if (fromHash && tabs.some(t => t.dataset.tab === fromHash)){
+      activate(fromHash);
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+
+    $('#wow-ocr-copy')?.addEventListener('click', () => {
+      const txt = $('#wow-ocr-text')?.value || '';
+      if (txt) copyToClipboard(txt, 'Texte copié');
+    });
+  }
+
+  // ----- Menu « Plus » (dropdown desktop / bottom sheet mobile) -----
+  function initMoreMenu(){
+    const wrap   = $('#doc-more');
+    const toggle = $('#doc-more-toggle');
+    if (!wrap || !toggle) return;
+    const items = () => $$('.doc-menuitem', wrap);
+
+    const open = () => {
+      wrap.classList.add('is-open');
+      toggle.setAttribute('aria-expanded', 'true');
+      setTimeout(() => items()[0]?.focus({ preventScroll:true }), 50);
+    };
+    const close = (refocus=false) => {
+      if (!wrap.classList.contains('is-open')) return;
+      wrap.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+      if (refocus) toggle.focus();
+    };
+
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      wrap.classList.contains('is-open') ? close() : open();
+    });
+    $$('[data-more-close]', wrap).forEach(el => el.addEventListener('click', () => close()));
+    // Une action choisie ferme le menu (le handler propre au bouton s'exécute aussi)
+    items().forEach(it => it.addEventListener('click', () => close()));
+    document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+    document.addEventListener('keydown', (e) => {
+      if (!wrap.classList.contains('is-open')) return;
+      if (e.key === 'Escape'){ e.preventDefault(); close(true); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+        e.preventDefault();
+        const list = items();
+        const i = list.indexOf(document.activeElement);
+        const n = e.key === 'ArrowDown' ? (i + 1) % list.length : (i - 1 + list.length) % list.length;
+        list[n]?.focus();
+      }
     });
   }
 
@@ -347,10 +434,37 @@ function initSignatureFlow(){
     });
   }
 
+  // Le PDF est affiché dans un pdf.js "maison" (même origine), donc on peut
+  // forcer sa mise à l'échelle réelle plutôt que d'espérer que #zoom=page-width
+  // dans l'URL suffise : sur un PDF volumineux (scan haute résolution), pdf.js
+  // peut restaurer un ancien zoom/position (historique par fichier) après coup
+  // et écraser le réglage de l'URL — d'où l'effet « coin haut-gauche, pas de
+  // zoom appliqué » signalé sur mobile.
+  function wirePdfFit(frame){
+    const applyFit = () => {
+      try { frame.contentWindow.PDFViewerApplication.pdfViewer.currentScaleValue = 'page-width'; }
+      catch { /* pdf.js pas encore prêt ou cross-origin : le hash #zoom= prend le relais */ }
+    };
+    frame.addEventListener('load', () => {
+      try {
+        const app = frame.contentWindow?.PDFViewerApplication;
+        if (!app) return;
+        app.initializedPromise.then(() => {
+          app.eventBus.on('pagesinit', applyFit);
+          // Un historique de lecture (position/zoom sauvegardés pour ce
+          // fichier) peut se restaurer juste après `pagesinit` : on réaffirme
+          // page-width une fois l'affichage stabilisé.
+          setTimeout(applyFit, 400);
+        });
+      } catch { /* cross-origin : rien à faire de plus */ }
+    });
+  }
+
   // ----- Viewer (zoom/fit/rotate pour IMG + commandes PDF via postMessage) -----
   function initViewer(){
     const img   = $('#wow-image');
     const frame = $('#wow-frame');
+    if (frame && DOC.ext === 'pdf') wirePdfFit(frame);
 
     let scale=1, originX=0, originY=0, isPanning=false, startX=0, startY=0, angle=0;
 
@@ -361,7 +475,11 @@ function initSignatureFlow(){
       img.style.transition = 'transform .04s linear';
     }
 
-    if (img){
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    if (img && coarse){
+      img.addEventListener('click', () => { if (DOC.path) window.open(DOC.path, '_blank', 'noopener'); });
+    }
+    if (img && !coarse){
       img.addEventListener('wheel', (e)=>{
         e.preventDefault();
         const factor = e.deltaY > 0 ? 0.9 : 1.1;
@@ -392,7 +510,9 @@ function initSignatureFlow(){
 
     $$('.wow-tool').forEach(b => b.addEventListener('click', () => cmd(b.dataset.action)));
     window.addEventListener('keydown', (e)=>{
-      if (e.key==='z' && (e.ctrlKey||e.metaKey)) return;
+      const tgt = e.target;
+      if (tgt && (tgt.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName))) return;
+      if (e.altKey || ((e.ctrlKey||e.metaKey) && !['=','-'].includes(e.key))) return;
       if (['W','w'].includes(e.key)) cmd('fit-width');
       if (['P','p'].includes(e.key)) cmd('fit-page');
       if (['R','r'].includes(e.key)) cmd('rotate');
@@ -416,23 +536,12 @@ function initSignatureFlow(){
       if(!dragging) return;
       const dx   = e.clientX - startX2;
       const newW = Math.max(320, col1 + dx);
-      grid.style.gridTemplateColumns = `${newW}px 6px minmax(300px, 1fr)`;
+      grid.style.gridTemplateColumns = `${newW}px 8px minmax(340px, 1fr)`;
     });
     window.addEventListener('mouseup', ()=>{
       dragging=false;
       document.body.style.userSelect='';
     });
-  }
-
-  // ----- FAB -----
-  function initFab(){
-    const fab  = $('.wow-fab');
-    const main = $('.wow-fab__main');
-    main?.addEventListener('click', ()=> fab?.classList.toggle('open'));
-    $('#wow-fab-download')?.addEventListener('click', ()=> $('#wow-btn-download')?.click());
-    $('#wow-fab-open')?.addEventListener('click',     ()=> $('#wow-btn-open')?.click());
-    $('#wow-fab-share')?.addEventListener('click',    ()=> $('#wow-btn-share')?.click());
-    $('#wow-fab-delete')?.addEventListener('click',   ()=> $('#wow-btn-delete')?.click());
   }
 
   // ----- Boot -----
@@ -446,6 +555,6 @@ function initSignatureFlow(){
     safeInit(initMeta);
     safeInit(initFactureType);
     safeInit(initViewer);
-    safeInit(initFab);
+    safeInit(initMoreMenu);
   });
 })();

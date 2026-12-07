@@ -1,187 +1,377 @@
-/* ========= WOW DOC LIGHT (100% scoped) ========= */
+/* =========================================================
+ * Fiche document — mobile d'abord
+ * S'appuie sur css/tokens.css (couleurs, rayons, ombres, dark mode).
+ *  - < 768px : en-tête compact, aperçu puis onglets, barre d'actions
+ *              fixe en bas (zone du pouce), menu « Plus » en bottom sheet.
+ *  - ≥ 768px : actions dans l'en-tête, menu « Plus » en dropdown.
+ *  - ≥ 1100px : aperçu et panneau côte à côte, séparateur redimensionnable.
+ * ========================================================= */
+
 .wow-doc{
-  --wow-bg: #f7f9fc;
-  --wow-surface: #ffffff;
-  --wow-panel: #ffffff;
-  --wow-panel-2: #f4f7fb;
-  --wow-text: #142133;
-  --wow-muted: #5c6a7a;
-  --wow-stroke: rgba(9, 30, 66, .10);
-  --wow-accent: #10b4b4;     /* teal */
-  --wow-accent-2: #58c8ff;   /* bleu clair */
-  --wow-danger-1: #ff6b6b;
-  --wow-danger-2: #ff922b;
-  --wow-radius: 16px;
-  --wow-shadow: 0 10px 28px rgba(16,24,40,.10);
-  --wow-header-h: 70px;
-  --wow-gap: 14px;
-  --wow-z-head: 4;
-  color: var(--wow-text);
-  background:
-    radial-gradient(1000px 520px at 12% -10%, rgba(88,200,255,.18), transparent 45%),
-    radial-gradient(900px 520px at 85% -15%, rgba(16,180,180,.14), transparent 50%),
-    linear-gradient(180deg, #f7f9fc, #f7f9fc);
-  min-height: calc(100vh - var(--header-h, 64px));
-  padding: 12px 12px 24px;
-  font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans";
+  --doc-gap: 12px;
+  --doc-pad: 12px;
+  --doc-head-h: 0px;
+  --doc-bar-h: 68px;
+  --doc-touch: 44px;
+  width: 100%;
+  min-width: 0;            /* body est un conteneur flex : sans ça, une image large élargit la page */
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: var(--doc-pad) var(--doc-pad) calc(var(--doc-bar-h) + env(safe-area-inset-bottom) + 16px);
+  color: var(--ink);
 }
 
-/* Header “verre clair” */
-.wow-doc .wow-head{
-  position: static;
-  display:flex; align-items:center; justify-content:space-between; gap:12px;
-  height: 64px;                    /* garde une hauteur élégante */
-  padding: 10px 12px;
-  border: 1px solid var(--wow-stroke);
-  border-radius: var(--wow-radius);
-  background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.78));
-  backdrop-filter: blur(8px);
-  box-shadow: var(--wow-shadow);
-  margin-bottom: 12px;              /* un petit souffle sous la barre */
+/* ---------- En-tête ---------- */
+.wow-doc .doc-head{
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: var(--doc-gap);
 }
-.wow-doc .wow-head__left{ display:flex; align-items:center; gap:12px; min-width:0; }
-.wow-doc .wow-filebadge{
-  width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
-  background: linear-gradient(135deg, rgba(16,180,180,.18), rgba(88,200,255,.16));
-  border:1px solid var(--wow-stroke);
+.wow-doc .doc-iconbtn{
+  width: var(--doc-touch); height: var(--doc-touch);
+  display: grid; place-items: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--stroke);
+  background: var(--panel);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: background .15s;
 }
-.wow-doc .wow-filebadge__ext{
-  font-weight:800; letter-spacing:.04em;
-  background: linear-gradient(45deg,var(--wow-accent),var(--wow-accent-2));
-  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
-}
-.wow-doc .wow-title{ font-weight:800; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.wow-doc .wow-meta{ font-size:12px; color: var(--wow-muted); display:flex; align-items:center; gap:8px; overflow:hidden; }
-.wow-doc .wow-chip{
-  display:inline-flex; align-items:center; gap:6px; padding:2px 8px; border-radius:999px; font-weight:600; font-size:11px;
-  border:1px solid var(--wow-stroke);
-  background: linear-gradient(90deg, rgba(16,180,180,.10), rgba(88,200,255,.08));
-}
-.wow-doc .wow-dot{ width:6px; height:6px; border-radius:50%; background: rgba(20,33,51,.20); flex:0 0 auto; }
+.wow-doc .doc-iconbtn:hover{ background: var(--panel-2); color: var(--ink); }
 
-/* Boutons (aucun conflit Bootstrap : noms distincts) */
-.wow-doc .wow-btn{
-  border-radius: 12px; padding: 9px 12px; font-weight:650; line-height:1; display:inline-flex; align-items:center; gap:8px;
-  border:1px solid var(--wow-stroke); background: #fff; color: var(--wow-text); cursor:pointer; transition: transform .08s ease, background .2s, box-shadow .2s;
-  box-shadow: 0 1px 0 rgba(16,24,40,.04);
+.wow-doc .doc-filebadge{
+  height: 36px; min-width: 44px; padding: 0 8px;
+  display: grid; place-items: center;
+  border-radius: 8px;
+  background: var(--tone);
+  color: var(--muted);
+  font-size: 11px; font-weight: 700; letter-spacing: .05em;
 }
-.wow-doc .wow-btn:hover{ background:#f8fbff; box-shadow: 0 6px 18px rgba(16,24,40,.10); }
-.wow-doc .wow-btn:active{ transform: translateY(1px) scale(.99); }
-.wow-doc .wow-btn--primary{ border:none; color:#0b1220; background: linear-gradient(45deg, var(--wow-accent), var(--wow-accent-2)); }
-.wow-doc .wow-btn--danger{ border:none; color:#0d0d0d; background: linear-gradient(45deg, var(--wow-danger-1), var(--wow-danger-2)); }
-.wow-doc .wow-head__actions{ display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+.wow-doc .doc-head__titles{ min-width: 0; }
+.wow-doc .doc-title{
+  margin: 0;
+  font-size: 1.05rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em;
+  color: var(--ink);
+  /* jusqu'à 2 lignes, puis ellipse */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+.wow-doc .doc-meta{
+  margin-top: 4px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  font-size: 12.5px; color: var(--muted);
+}
+.wow-doc .doc-meta time{ white-space: nowrap; }
+.wow-doc .doc-meta time::before{ content: "·"; margin-right: 8px; color: var(--muted-2); }
+.wow-doc .doc-chip{
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--tone); color: var(--ink);
+  font-size: 12px; font-weight: 600;
+}
 
-/* Grille + split */
+/* ---------- Boutons ---------- */
+.wow-doc .doc-btn{
+  min-height: var(--doc-touch);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--stroke);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit; font-size: 14px; font-weight: 600; line-height: 1;
+  text-decoration: none; white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .08s;
+}
+.wow-doc .doc-btn:hover{ background: var(--panel-2); color: var(--ink); }
+.wow-doc .doc-btn:active{ transform: scale(.98); }
+.wow-doc .doc-btn:disabled{ opacity: .5; cursor: not-allowed; transform: none; }
+.wow-doc .doc-btn--primary{ background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.wow-doc .doc-btn--primary:hover{ background: var(--brand); color: var(--brand-ink); filter: brightness(1.08); }
+.wow-doc .doc-btn--sm{ min-height: 34px; padding: 0 10px; font-size: 13px; }
+
+/* ---------- Actions : barre fixe en bas (mobile) ---------- */
+.wow-doc .doc-actions{
+  position: fixed; z-index: 1030;
+  left: 0; right: 0; bottom: 0;
+  display: flex; gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--stroke);
+}
+/* Le flou est porté par un pseudo-élément : un backdrop-filter sur la barre
+   elle-même deviendrait le référentiel des éléments fixed du menu « Plus ». */
+.wow-doc .doc-actions::before{
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: color-mix(in oklab, var(--panel) 88%, transparent);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+}
+.wow-doc .doc-actions > .doc-btn{ flex: 1 1 0; min-width: 0; }
+.wow-doc .doc-actions > .doc-btn span{ overflow: hidden; text-overflow: ellipsis; }
+.wow-doc .doc-more{ flex: 0 0 auto; }
+.wow-doc .doc-more__toggle span{ display: none; } /* icône seule sur mobile */
+.wow-doc .doc-more__toggle{ width: 52px; padding: 0; }
+
+/* Menu « Plus » : bottom sheet sur mobile */
+.wow-doc .doc-more__backdrop{
+  position: fixed; inset: 0; z-index: 1040;
+  background: rgba(0,0,0,.35);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s;
+}
+.wow-doc .doc-more__menu{
+  position: fixed; z-index: 1041;
+  left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 8px calc(12px + env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-radius: 18px 18px 0 0;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(105%);
+  transition: transform .25s cubic-bezier(.2,.8,.2,1);
+  visibility: hidden;
+}
+.wow-doc .doc-actions:has(.doc-more.is-open){ z-index: 1050; }
+.wow-doc .doc-more.is-open .doc-more__backdrop{ opacity: 1; pointer-events: auto; }
+.wow-doc .doc-more.is-open .doc-more__menu{ transform: none; visibility: visible; }
+.wow-doc .doc-more__grip{
+  width: 40px; height: 4px; border-radius: 2px;
+  background: var(--stroke); margin: 2px auto 8px;
+}
+.wow-doc .doc-menuitem{
+  display: flex; align-items: center; gap: 14px;
+  min-height: 52px; padding: 0 14px;
+  border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink);
+  font: inherit; font-size: 15px; font-weight: 500; text-align: left;
+  cursor: pointer;
+}
+.wow-doc .doc-menuitem i{ width: 20px; text-align: center; color: var(--muted); }
+.wow-doc .doc-menuitem:hover, .wow-doc .doc-menuitem:focus-visible{ background: var(--tone); }
+.wow-doc .doc-menuitem--danger, .wow-doc .doc-menuitem--danger i{ color: var(--danger); }
+
+/* ---------- Grille ---------- */
 .wow-doc .wow-grid{
-  margin-top: var(--wow-gap);
-  display:grid; grid-template-columns: minmax(320px, 1.7fr) 6px minmax(300px, 1fr); gap: var(--wow-gap);
-  min-height: calc(100vh - var(--header-h,64px) - var(--wow-header-h) - 40px);
+  display: flex; flex-direction: column; gap: var(--doc-gap);
+  min-width: 0;
 }
-@media (max-width: 1100px){
-  .wow-doc .wow-grid{ grid-template-columns: 1fr; }
-  .wow-doc .wow-split{ display:none; }
-  .wow-doc .wow-side{ order:2; }
+.wow-doc .wow-split{ display: none; }
+
+.wow-doc .wow-viewer,
+.wow-doc .wow-side{
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  min-width: 0;
 }
 
-.wow-doc .wow-viewer, .wow-doc .wow-side{
-  border:1px solid var(--wow-stroke); border-radius: var(--wow-radius);
-  background: linear-gradient(180deg, var(--wow-panel), var(--wow-panel-2));
-  box-shadow: var(--wow-shadow);
-  overflow:hidden;
-}
-.wow-doc .wow-viewer{ position: relative; }
-.wow-doc .wow-viewer iframe,
-.wow-doc .wow-viewer img,
-.wow-doc .wow-viewer video,
-.wow-doc .wow-viewer audio{
-  width:100%; height: calc(100vh - 260px); background: #f2f6fb; border:0; object-fit: contain;
-}
-.wow-doc .wow-empty, .wow-doc .wow-unknown{ min-height: 300px; display:grid; place-items:center; text-align:center; color: var(--wow-muted); gap:10px; }
-.wow-doc .wow-empty i, .wow-doc .wow-unknown i{ font-size: 34px; color: var(--wow-accent); }
-
-.wow-doc .wow-split{
-  width:6px; border-radius: 6px;
-  background: linear-gradient(180deg, rgba(255,255,255,1), rgba(244,247,251,1));
-  border:1px solid var(--wow-stroke); cursor: col-resize;
-}
-
-/* Side/tabs */
-.wow-doc .wow-tabs{ display:flex; gap:6px; padding: 8px; border-bottom:1px solid var(--wow-stroke); background: #fff; }
-.wow-doc .wow-tab{
-  flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:8px 10px; border-radius:10px; border:1px solid transparent; color: var(--wow-muted); cursor:pointer; background: transparent;
-}
-.wow-doc .wow-tab.is-active{ color: var(--wow-text); border-color: var(--wow-stroke); background: #f6fbff; }
-.wow-doc .wow-panels{ padding: 10px; background: linear-gradient(180deg, #fff, #f7fbff); }
-.wow-doc .wow-panel{ display:none; }
-.wow-doc .wow-panel.is-active{ display:block; }
-
-/* Fields / metadata */
-.wow-doc .wow-kv{ display:grid; grid-template-columns: 130px 1fr; gap:12px; padding: 10px; border:1px dashed var(--wow-stroke); border-radius:12px; margin-bottom:10px; background: #ffffff; }
-.wow-doc .wow-kv .k{ color: var(--wow-muted); font-size:12px; }
-.wow-doc .wow-kv .v{ font-weight:600; }
-.wow-doc .ellipsis{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-
-.wow-doc .wow-field{ margin-bottom: 12px; }
-.wow-doc .wow-field label{ display:block; font-size:12px; color: var(--wow-muted); margin-bottom:6px; }
-.wow-doc .wow-field__row{ display:flex; align-items:center; gap:8px; }
-.wow-doc .wow-input{
-  flex:1; border-radius: 10px; border:1px solid var(--wow-stroke); background: #fff; color: var(--wow-text);
-  padding: 8px 10px;
-}
-.wow-doc .wow-iconbtn{
-  width:36px;height:36px;border-radius:10px;border:1px solid var(--wow-stroke); background: #fff; color: var(--wow-text); cursor:pointer;
-}
-.wow-doc .wow-form-actions{ display:flex; gap:8px; margin-top: 6px; }
-.wow-doc .wow-empty-min{ font-size: 13px; color: var(--wow-muted); padding: 8px; border:1px dashed var(--wow-stroke); border-radius: 12px; background: #fff; }
-
-/* OCR */
-.wow-doc #wow-ocr-text{
-  width:100%; height: 240px; border-radius: 12px; border:1px solid var(--wow-stroke);
-  background: #fff; padding: 10px; color: var(--wow-text); resize: vertical;
-}
-
-/* Timeline */
-.wow-doc .wow-timeline{ list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px; }
-.wow-doc .wow-timeline li{ display:flex; gap:10px; align-items:center; }
-.wow-doc .wow-timeline .t{ font-size:12px; color: var(--wow-muted); width:120px; }
-.wow-doc .wow-timeline .d{ flex:1; }
-
-/* FAB clair */
-.wow-doc .wow-fab{ position: fixed; right: 22px; bottom: 22px; z-index: 7; }
-.wow-doc .wow-fab__main{
-  width:56px;height:56px;border-radius:50%; border:none; cursor:pointer; color:#0b1220;
-  box-shadow: var(--wow-shadow);
-  background: radial-gradient(140px 90px at 50% 0%, var(--wow-accent-2), var(--wow-accent));
-}
-.wow-doc .wow-fab__menu{ position:absolute; right: 68px; bottom: 8px; display:flex; gap:8px; opacity:0; pointer-events:none; transform: translateY(6px); transition: .18s ease; }
-.wow-doc .wow-fab.open .wow-fab__menu{ opacity:1; pointer-events:auto; transform: translateY(0); }
-.wow-doc .wow-fab__item{
-  width:42px;height:42px;border-radius:12px;border:1px solid var(--wow-stroke); background: #fff; color: var(--wow-text); cursor:pointer;
-}
-
-/* Neutralise TOTALEMENT le pseudo-élément qui bouffe les clics */
-.wow-doc .wow-head::before,
-.wow-doc .wow-head::after{
-  content: none !important;
-  pointer-events: none !important;
-}
-
-/* Force le header au-dessus de tout, clics activés */
-.wow-doc .wow-head{
-  position: sticky !important;
-  top: 0;
-  z-index: 9999 !important;
-  pointer-events: auto !important;
-  isolation: isolate; /* crée un nouveau contexte d'empilement, évite les surprises */
-}
-
-/* S'assure que les boutons prennent bien les clics */
-.wow-doc .wow-head__actions,
-.wow-doc .wow-head__actions .wow-btn{
+/* ---------- Aperçu ---------- */
+.wow-doc .wow-viewer{
   position: relative;
-  z-index: 10000 !important;
-  pointer-events: auto !important;
+  display: grid; place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--panel-2);
+}
+.wow-doc .wow-viewer iframe{
+  display: block; width: 100%; border: 0;
+  height: 72vh; height: 72dvh; min-height: 380px;
+  background: var(--panel-2);
+}
+.wow-doc .wow-viewer img,
+.wow-doc .wow-viewer video{
+  display: block;
+  max-width: 100%;
+  width: auto; height: auto;
+  max-height: 70vh; max-height: 70dvh;
+  object-fit: contain;
+  margin: 0 auto;
+}
+.wow-doc .wow-viewer img{ cursor: zoom-in; touch-action: manipulation; user-select: none; }
+.wow-doc .wow-viewer[data-kind="audio"]{ padding: 24px 16px; }
+.wow-doc .wow-viewer audio{ width: 100%; }
+
+.wow-doc .wow-empty,
+.wow-doc .wow-unknown{
+  min-height: 240px; padding: 24px;
+  display: grid; place-items: center; align-content: center; gap: 12px;
+  text-align: center; color: var(--muted);
+}
+.wow-doc .wow-empty i:first-child,
+.wow-doc .wow-unknown > i{ font-size: 32px; color: var(--muted-2); }
+
+/* ---------- Panneau latéral / onglets ---------- */
+.wow-doc .wow-tabs{
+  display: flex; gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid var(--stroke);
+  overflow-x: auto; scrollbar-width: none;
+}
+.wow-doc .wow-tabs::-webkit-scrollbar{ display: none; }
+.wow-doc .wow-tab{
+  flex: 1 0 auto;
+  min-height: 40px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 0 12px;
+  border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--muted);
+  font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.wow-doc .wow-tab:hover{ color: var(--ink); }
+.wow-doc .wow-tab.is-active{ background: var(--tone); color: var(--ink); }
+.wow-doc .wow-tab i{ font-size: 13px; }
+@media (max-width: 479.98px){
+  .wow-doc .wow-tab{ padding: 0 8px; flex: 1 1 auto; }
+  .wow-doc .wow-tab i{ display: none; }
 }
 
-/* Ceinture et bretelles : tout enfant du header doit accepter les clics */
-.wow-doc .wow-head *{ pointer-events: auto !important; }
+.wow-doc .wow-panels{ padding: 14px; }
+.wow-doc .wow-panel{ display: none; }
+.wow-doc .wow-panel.is-active{ display: block; }
+
+/* Détails : liste clé/valeur, empilée sur mobile */
+.wow-doc .wow-kv{
+  display: grid; grid-template-columns: 1fr; gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.wow-doc .wow-kv:last-child{ border-bottom: 0; }
+.wow-doc .wow-kv .k{ font-size: 12px; color: var(--muted); }
+.wow-doc .wow-kv .v{ font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.wow-doc .wow-kv .v .doc-chip{ font-weight: 600; }
+.wow-doc .ellipsis{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.wow-doc .doc-select{
+  width: 100%; max-width: 320px; min-height: var(--doc-touch);
+  padding: 0 12px;
+  border: 1px solid var(--stroke); border-radius: var(--radius-sm);
+  background: var(--panel); color: var(--ink);
+  font: inherit; font-size: 16px; /* évite le zoom auto iOS */
+}
+.wow-doc .doc-status{ display: inline-block; margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 500; }
+
+/* Métadonnées */
+.wow-doc .wow-field{ margin-bottom: 14px; }
+.wow-doc .wow-field label{ display: block; margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+.wow-doc .wow-field__row{ display: flex; align-items: center; gap: 8px; }
+.wow-doc .wow-input{
+  flex: 1; min-width: 0; min-height: var(--doc-touch);
+  padding: 0 12px;
+  border: 1px solid var(--stroke); border-radius: var(--radius-sm);
+  background: var(--panel); color: var(--ink);
+  font: inherit; font-size: 16px;
+}
+.wow-doc .wow-input:disabled{ background: var(--panel-2); color: var(--ink); opacity: 1; }
+.wow-doc .wow-iconbtn{
+  flex: 0 0 auto;
+  width: var(--doc-touch); height: var(--doc-touch);
+  display: grid; place-items: center;
+  border: 1px solid var(--stroke); border-radius: var(--radius-sm);
+  background: var(--panel); color: var(--ink);
+  cursor: pointer;
+}
+.wow-doc .wow-iconbtn:hover{ background: var(--panel-2); }
+.wow-doc .wow-form-actions{ display: flex; gap: 8px; margin-top: 4px; }
+.wow-doc .wow-form-actions .doc-btn{ flex: 1 1 0; }
+.wow-doc .wow-empty-min{
+  padding: 14px; border-radius: var(--radius-sm);
+  background: var(--panel-2); color: var(--muted); font-size: 14px; text-align: center;
+}
+
+/* Texte OCR */
+.wow-doc .doc-ocr__bar{
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 8px;
+}
+.wow-doc .doc-ocr__hint{ font-size: 12px; color: var(--muted); }
+.wow-doc #wow-ocr-text{
+  display: block; width: 100%;
+  min-height: 260px; height: 45vh;
+  padding: 12px;
+  border: 1px solid var(--stroke); border-radius: var(--radius-sm);
+  background: var(--panel-2); color: var(--ink);
+  font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  resize: vertical;
+}
+
+#wow-ocr-text.is-fresh{ animation: doc-fresh 1.6s ease; }
+@keyframes doc-fresh{
+  0%{ box-shadow: 0 0 0 0 color-mix(in srgb, #16a34a 55%, transparent); border-color: #16a34a; }
+  100%{ box-shadow: 0 0 0 14px transparent; }
+}
+
+/* Activité */
+.wow-doc .wow-timeline{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.wow-doc .wow-timeline li{ display: flex; flex-direction: column; gap: 2px; padding-left: 14px; border-left: 2px solid var(--stroke); }
+.wow-doc .wow-timeline .t{ font-size: 12px; color: var(--muted); }
+
+/* ---------- ≥ 768px : actions dans l'en-tête ---------- */
+@media (min-width: 768px){
+  .wow-doc{ --doc-pad: 20px; --doc-gap: 16px; padding-bottom: 32px; }
+
+  .wow-doc .doc-head{ grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .wow-doc .doc-title{ font-size: 1.2rem; -webkit-line-clamp: 1; }
+
+  .wow-doc .doc-actions{
+    position: static;
+    padding: 0; border: 0;
+  }
+  .wow-doc .doc-actions::before{ content: none; }
+  .wow-doc .doc-actions > .doc-btn{ flex: 0 0 auto; }
+
+  .wow-doc .doc-more{ position: relative; }
+  .wow-doc .doc-more__toggle{ width: auto; padding: 0 14px; }
+  .wow-doc .doc-more__toggle span{ display: inline; }
+  .wow-doc .doc-more__backdrop{ background: transparent; }
+  .wow-doc .doc-more__grip{ display: none; }
+  .wow-doc .doc-more__menu{
+    position: absolute; left: auto; right: 0; bottom: auto; top: calc(100% + 6px);
+    min-width: 240px; padding: 6px;
+    border: 1px solid var(--stroke); border-radius: var(--radius);
+    transform: translateY(-4px); opacity: 0;
+    transition: transform .15s, opacity .15s, visibility .15s;
+  }
+  .wow-doc .doc-more.is-open .doc-more__menu{ opacity: 1; }
+  .wow-doc .doc-menuitem{ min-height: 42px; font-size: 14px; }
+
+  .wow-doc .wow-kv{ grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; }
+  .wow-doc .wow-form-actions .doc-btn{ flex: 0 0 auto; }
+}
+
+/* ---------- ≥ 1100px : côte à côte ---------- */
+@media (min-width: 1100px){
+  .wow-doc .wow-grid{
+    display: grid;
+    grid-template-columns: minmax(420px, 1.7fr) 8px minmax(340px, 1fr);
+    gap: 8px;
+    align-items: stretch;
+  }
+  .wow-doc .wow-split{
+    display: block; cursor: col-resize;
+    border-radius: 4px;
+    background: transparent;
+    position: relative;
+  }
+  .wow-doc .wow-split::after{
+    content: ""; position: absolute; left: 3px; top: 50%; transform: translateY(-50%);
+    width: 2px; height: 48px; border-radius: 2px; background: var(--stroke);
+  }
+  .wow-doc .wow-split:hover::after{ background: var(--muted-2); }
+
+  .wow-doc .wow-viewer iframe{ height: calc(100vh - var(--topbar-h) - 150px); min-height: 560px; }
+  .wow-doc .wow-viewer img,
+  .wow-doc .wow-viewer video{ max-height: calc(100vh - var(--topbar-h) - 150px); }
+  .wow-doc .wow-side{ align-self: start; position: sticky; top: calc(var(--topbar-h) + 16px); }
+  .wow-doc #wow-ocr-text{ height: calc(100vh - var(--topbar-h) - 330px); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .wow-doc *{ transition: none !important; }
+}

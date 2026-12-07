@@ -453,7 +453,7 @@ if (table_exists($conn, 'document_imputation_rules')) {
                       <button class="btn btn-outline-danger btn-sm" type="button" id="btnPhotoRemove">
                         <i class="fa-regular fa-trash-can me-1"></i>Supprimer la photo
                       </button>
-                      <a id="meterPhotoPreview" href="#" target="_blank" class="small text-decoration-none d-none">
+                      <a id="meterPhotoPreview" href="#" class="small text-decoration-none d-none js-photo-view" data-photo-url="">
                         <i class="fa-regular fa-image me-1"></i>Voir l’image actuelle
                       </a>
                     </div>
@@ -471,6 +471,29 @@ if (table_exists($conn, 'document_imputation_rules')) {
                 <button class="btn btn-primary" type="submit">Enregistrer</button>
               </div>
             </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal: aperçu photo compteur -->
+      <div class="modal fade photo-lightbox" id="photoLightbox" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+          <div class="modal-content">
+            <button type="button" class="photo-lightbox-close" data-bs-dismiss="modal" aria-label="Fermer">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="photo-lightbox-body">
+              <div class="photo-lightbox-spinner" id="photoLightboxSpinner">
+                <div class="spinner-border" role="status"><span class="visually-hidden">Chargement…</span></div>
+              </div>
+              <img id="photoLightboxImg" class="photo-lightbox-img" alt="Photo du compteur">
+            </div>
+            <div class="photo-lightbox-footer">
+              <span class="photo-lightbox-title" id="photoLightboxTitle"><i class="fa-regular fa-image me-2"></i></span>
+              <a href="#" id="photoLightboxDownload" class="btn btn-sm btn-light" download target="_blank" rel="noopener">
+                <i class="fa-solid fa-download me-1"></i>Télécharger
+              </a>
+            </div>
           </div>
         </div>
       </div>

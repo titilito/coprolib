@@ -56,7 +56,7 @@ body,.reveal{
 
 .subtitle{ font-size:1.35rem; color:#64748b; }
 .subtitle.slim{ color:var(--muted); }
-.hint{ margin-top:1rem; opacity:.9; }
+.hint{ margin-top:1rem; font-size:.82rem; color:var(--muted); opacity:1; max-width:760px; }
 
 /* --------------------------------- Sommaire -------------------------------- */
 .sommaire{ margin-top:1.8rem; text-align:left; }
@@ -91,7 +91,15 @@ body,.reveal{
   backdrop-filter:saturate(140%) blur(8px);
   box-shadow:0 2px 10px rgba(2,6,23,.06);
 }
-.crumbs-inner{ max-width:1200px; margin:0 auto; padding:.55rem 1rem; }
+/* Réserve la hauteur du fil d'Ariane fixe : les diapos commencent sous la barre
+   (--crumbs-h est recalculée en JS à partir de la hauteur réelle). */
+.reveal{ margin-top:var(--crumbs-h, 56px); height:calc(100% - var(--crumbs-h, 56px)) !important; }
+.crumbs-inner{
+  max-width:1200px; margin:0 auto; padding:.55rem 1rem;
+  display:grid; grid-template-columns:1fr auto; column-gap:1rem; align-items:center;
+}
+.crumbs-track,.crumbs-steps{ grid-column:1; }
+#notesBtn{ grid-column:2; grid-row:1 / span 2; }
 .crumbs-track{ position:relative; height:3px; background:#e5e7eb; border-radius:999px; overflow:hidden; }
 .crumbs-fill{
   position:absolute; inset:0 auto 0 0; width:0;
@@ -142,11 +150,11 @@ body,.reveal{
   height:4px; background:#e5e7eb; border-radius:2px;
 }
 .timeline .tl-bar{
-  position:absolute; inset:0 auto 0 0; width:33%;
+  position:absolute; inset:0 auto 0 0; width:66%;
   background:linear-gradient(90deg,var(--blue),var(--teal));
   border-radius:2px; animation:tlGrow 1.6s ease-out;
 }
-@keyframes tlGrow{ from{ width:0; } to{ width:33%; } }
+@keyframes tlGrow{ from{ width:0; } to{ width:66%; } }
 .tl-point{
   position:absolute; top:-10px; width:20px; height:20px; border-radius:50%;
   background:#fff; border:3px solid var(--blue); text-align:center; transform:translateX(-50%);
@@ -156,12 +164,28 @@ body,.reveal{
   white-space:nowrap; font-size:.8rem; color:#334155;
 }
 .tl-point.start{ left:0%; border-color:#16a34a; }
-.tl-point.now{ left:33%; border-color:var(--blue); background:var(--blue); }
+.tl-point.now{ left:66%; border-color:var(--blue); background:var(--blue); }
 .tl-point.end{ left:100%; border-color:#dc2626; }
 
 /* --------------------------------- Graphiques ------------------------------ */
-/* Slide comptes : éviter le rognage Reveal et donner une vraie hauteur au 1er graphe */
-section#comptes{ padding-bottom:24px; overflow:visible; }
+/* ag_2025.php : #comptes est resté une diapo unique (non scindée) — son
+   contenu (KPI + graphes) dépasse les 700px logiques de Reveal, donc on la
+   rend scrollable en interne plutôt que de la laisser être rognée par
+   .reveal{overflow:hidden}. */
+.reveal .slides > section#comptes{ height:100%; overflow-y:auto; padding-bottom:24px; }
+
+/* ag_2026.php : #comptes est scindé en 2 sous-diapos verticales (#comptes
+   puis #comptes-detail, cf. ag_2026.php) pour que chacune tienne sans scroll
+   dans les 700px logiques de Reveal — le sélecteur ci-dessous cible
+   spécifiquement les diapos imbriquées (nested) pour ne pas toucher ag_2025. */
+.reveal .slides > section > section#comptes,
+.reveal .slides > section > section#comptes-detail{ padding-bottom:24px; }
+
+.reveal .slides > section > section#comptes .chart-container{
+  height:340px;                 /* diapo scindée : moins de hauteur à caser */
+  min-height:340px;             /* override du min-height:420px plus bas dans ce fichier */
+  margin:.8rem auto;
+}
 
 #comptes .chart-container{
   width:min(62vw,980px);
@@ -206,11 +230,28 @@ section#comptes{ padding-bottom:24px; overflow:visible; }
 #cs .card p{ margin:.4rem 0; }
 
 /* KPI mini-cards */
-.kpi-card{ text-align:center; padding:.8rem; }
-.kpi-label{ color:#64748b; font-size:.82rem; margin:0 0 .25rem; }
+.kpi-card{
+  text-align:center; padding:.8rem;
+  display:flex; flex-direction:column; align-items:center;
+}
+.kpi-label{
+  color:#64748b; font-size:.82rem; margin:0 0 .3rem; line-height:1.3;
+  min-height:2.6em; display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.kpi-label-sub{ display:block; font-size:.72rem; font-weight:400; font-style:italic; color:#94a3b8; margin-top:.15rem; }
 .kpi-val{ font-weight:700; font-size:1.1rem; }
+.kpi-delta{ margin:.3rem 0 0; font-size:.72rem; font-weight:400; font-style:italic; color:#94a3b8; font-family:inherit; }
+.kpi-delta .nowrap{ white-space:nowrap; }
 .text-emerald-600{ color:#059669; }
 .text-rose-600{ color:#e11d48; }
+
+/* Répartition par poste (slide Comptes — détail) */
+.charges-wrap{
+  margin-top:.75rem; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px;
+}
+p.hint.charges-note{
+  margin-top:.6rem; font-size:.78rem; color:#94a3b8; opacity:1;
+}
 
 /* Marchés & contrats (table) */
 table.contracts{
@@ -319,27 +360,83 @@ table.contracts tr:last-child td{ border-bottom:none; }
 .qa-del:hover{ background:#f1f5f9; color:#0f172a; }
 #questions .fab{ right:24px; bottom:24px; }
 
+/* ------------------------------ Boutons (deck) ------------------------------ */
+/* Pas de framework de boutons chargé sur cette page : .btn/.btn-primary/… sont
+   entièrement définis ici. Volontairement PAS scopé sous .reveal : les modales
+   (dialog) sont ajoutées à document.body, donc hors de .reveal. */
+.btn{
+  display:inline-flex; align-items:center; gap:.4em; cursor:pointer;
+  border-radius:9px; font:inherit; font-weight:700; padding:.55rem 1.05rem;
+  border:1px solid transparent; box-shadow:none;
+  transition:background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.btn:focus,.btn.focus{ outline:none; box-shadow:0 0 0 3px rgba(6,182,212,.25); }
+.btn-primary{ background:var(--ink); border-color:var(--ink); color:#fff; }
+.btn-primary:hover{ background:#1e293b; border-color:#1e293b; color:#fff; }
+.btn-light{ background:#fff; border-color:var(--bd2); color:var(--ink); }
+.btn-light:hover{ background:#f8fafc; border-color:#cbd5e1; color:var(--ink); }
+.btn-danger{ background:#fff; border-color:var(--bd2); color:#b91c1c; }
+.btn-danger:hover{ background:#fef2f2; border-color:#fecaca; color:#991b1b; }
+
 /* -------------------------------- Modale idée ------------------------------ */
-.idea-modal::backdrop{ background:rgba(15,23,42,.28); }
+.idea-modal::backdrop{ background:rgba(15,23,42,.45); }
 .idea-modal{
-  border:0; padding:0; border-radius:16px; width:min(520px,92vw);
-  box-shadow:0 24px 60px rgba(2,6,23,.28); backdrop-filter:blur(3px);
+  border:0; padding:0; border-radius:14px; width:min(440px,92vw);
+  box-shadow:var(--shadow-2), 0 1px 0 rgba(15,23,42,.04);
+  animation:imIn .16s ease-out;
 }
-.idea-modal .im-wrap{ padding:14px; }
-.idea-modal .im-head{ padding:8px 10px 2px; }
-.idea-modal .im-head h3{ margin:0; font-size:1.15rem; font-weight:800; letter-spacing:-.01em; }
-.idea-modal .im-body{ padding:6px 10px 10px; }
-.idea-modal .im-label{ display:block; margin:.6rem 0 .25rem; font-weight:600; color:#334155; }
-.idea-modal .req{ color:#ef4444; }
-.idea-modal .im-input,.idea-modal .im-textarea{
-  display:block; width:100%; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; font:inherit; background:#fff;
+@keyframes imIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:translateY(0); } }
+.idea-modal .im-wrap{ padding:0; }
+.idea-modal .im-head{ padding:18px 22px 14px; border-bottom:1px solid var(--bd2); }
+.idea-modal .im-head h3{ margin:0; font-size:1.05rem; font-weight:800; letter-spacing:-.01em; color:var(--ink); }
+.idea-modal .im-body{ padding:14px 22px 2px; }
+.idea-modal .im-label{
+  display:block; margin:.9rem 0 .3rem; font-weight:700; color:var(--muted);
+  font-size:.72rem; text-transform:uppercase; letter-spacing:.05em;
 }
-.idea-modal .im-textarea{ resize:vertical; min-height:72px; }
-.idea-modal .im-actions{ display:flex; justify-content:flex-end; gap:8px; padding:8px 10px 4px; }
-.idea-modal .im-btn{ border-radius:10px; }
-.idea-modal .im-input:focus,.idea-modal .im-textarea:focus{
-  outline:2px solid var(--teal); outline-offset:2px; border-color:transparent;
+.idea-modal .im-optional{ font-weight:400; text-transform:none; letter-spacing:0; color:#94a3b8; }
+.idea-modal .req{ color:var(--red); }
+.idea-modal .im-input,.idea-modal .im-textarea,.idea-modal .im-select{
+  display:block; width:100%; border:1px solid var(--bd2); border-radius:9px; padding:9px 11px;
+  font:inherit; color:var(--ink); background:#fff;
+  transition:border-color .15s ease, box-shadow .15s ease;
 }
+.idea-modal .im-textarea{ resize:vertical; min-height:64px; }
+.idea-modal .im-select{
+  appearance:none; -webkit-appearance:none; padding-right:28px;
+  background-repeat:no-repeat; background-position:right 11px center;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%2394a3b8'/></svg>");
+}
+.idea-modal .im-input:focus,.idea-modal .im-textarea:focus,.idea-modal .im-select:focus{
+  outline:none; border-color:var(--teal); box-shadow:0 0 0 3px rgba(6,182,212,.15);
+}
+.idea-modal .im-actions{
+  display:flex; justify-content:flex-end; gap:8px; padding:18px 22px; margin-top:6px; border-top:1px solid var(--bd2);
+}
+.idea-modal .im-btn{ min-width:92px; }
+
+.idea-modal .im-grid2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width:480px){ .idea-modal .im-grid2{ grid-template-columns:1fr; } }
+
+/* Champ montant avec suffixe € */
+.im-input-affix{ position:relative; }
+.im-input-affix .im-input{ padding-right:32px; }
+.im-input-affix .im-affix{
+  position:absolute; right:11px; top:50%; transform:translateY(-50%);
+  color:#94a3b8; font-weight:600; font-size:.85rem; pointer-events:none;
+}
+
+
+/* Détail — méta en liste label/valeur, sobre plutôt qu'en badges multicolores */
+.tdetail-meta{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px 22px;
+  margin:.75rem 0 0; padding:12px 14px; background:#f8fafc; border:1px solid var(--bd2); border-radius:10px;
+}
+.tdetail-meta .meta-k{
+  display:block; font-size:.68rem; font-weight:700; text-transform:uppercase;
+  letter-spacing:.05em; color:#94a3b8; margin-bottom:2px;
+}
+.tdetail-meta .meta-v{ font-weight:600; color:var(--ink); font-size:.92rem; }
 
 /* -------------------------------- Parallax BG ------------------------------ */
 .ag-parallax{
@@ -365,10 +462,6 @@ table.contracts tr:last-child td{ border-bottom:none; }
   [data-anim]{ opacity:1 !important; transform:none !important; }
 }
 
-/* -------------------------------- Confettis -------------------------------- */
-#confetti-canvas{
-  position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;
-}
 /* Hauteur stable pour le graphe comptes */
 .chart-container{
   height: 420px;              /* ajuste à ton goût */

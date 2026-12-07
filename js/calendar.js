@@ -101,6 +101,9 @@ document.addEventListener('DOMContentLoaded', () => {
     eventResize(){ calendar.refetchEvents(); },
   });
 
+  // Lien direct depuis la recherche globale : calendar.php?date=AAAA-MM-JJ
+  const d0 = new URLSearchParams(location.search).get('date');
+  if (d0 && /^\d{4}-\d{2}-\d{2}$/.test(d0)) calendar.gotoDate(d0);
   calendar.render();
   wireUI();
   qs('#cal-subtitle').textContent = tcaseFR(calendar.view.currentStart);

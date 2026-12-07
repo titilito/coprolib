@@ -7,7 +7,7 @@ require_once __DIR__ . '/../env.php';
 require_user_id();
 
 $stopId = trim((string)($_GET['stop_id'] ?? ''));
-if ($stopId === '' || !preg_match('/^STIF:StopPoint:Q:\d+:$/', $stopId)) {
+if ($stopId === '' || !preg_match('/^STIF:(StopPoint:Q|StopArea:SP):\d+:$/', $stopId)) {
     json_fail(400, 'stop_id invalide');
 }
 

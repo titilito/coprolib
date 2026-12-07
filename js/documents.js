@@ -242,9 +242,13 @@ function hidePreview(){
   function setPvZoom(z) {
     pvZoom = Math.min(4, Math.max(0.25, z));
     const frame = document.getElementById('pvFrame');
-    if (frame) {
-      frame.style.transformOrigin = 'top left';
-      frame.style.transform = `scale(${pvZoom})`;
+    const img   = document.getElementById('pvImage');
+    const showingImg = img && !img.classList.contains('is-hidden');
+    const target = showingImg ? img : frame;
+    if (target) {
+      target.style.transformOrigin = showingImg ? 'center center' : 'top left';
+      target.style.transform = `scale(${pvZoom})`;
+      if (showingImg) img.style.cursor = pvZoom > 1 ? 'zoom-out' : 'zoom-in';
     }
     const label = document.getElementById('pvZoomLabel');
     if (label) label.textContent = `${Math.round(pvZoom * 100)}%`;
@@ -276,6 +280,12 @@ function hidePreview(){
     document.getElementById('pvZoomIn')?.addEventListener('click', () => setPvZoom(pvZoom + 0.1));
     document.getElementById('pvZoomOut')?.addEventListener('click', () => setPvZoom(pvZoom - 0.1));
     document.getElementById('pvZoomReset')?.addEventListener('click', () => setPvZoom(1));
+
+    // Tap/clic sur l'image : zoom rapide (utile sur Android, qui n'a pas le
+    // pincement natif de Safari capté plus bas via gesturestart/gesturechange).
+    document.getElementById('pvImage')?.addEventListener('click', () => {
+      setPvZoom(pvZoom > 1 ? 1 : 2.5);
+    });
 
     // Pincement trackpad (Chrome/Firefox/Edge envoient un wheel + ctrlKey)
     paneBody?.addEventListener('wheel', (e) => {
@@ -587,10 +597,13 @@ function renderChips() {
     });
   }
 
+const PV_IMG_EXT = ['jpg','jpeg','png','gif','bmp','webp','tif','tiff'];
+
 function showPreviewForRow(tr){
     const grid  = document.getElementById('grid');
     const prev  = document.getElementById('preview');
     const frame = document.getElementById('pvFrame');
+    const img   = document.getElementById('pvImage');
 
     const file  = tr.dataset.file;
     const name  = tr.dataset.name;
@@ -614,8 +627,15 @@ function showPreviewForRow(tr){
       pvDownload.disabled = !file;
     }
 
+    // Les photos sont affichées via <img> (mise à l'échelle dans l'espace
+    // dispo) plutôt que chargées dans l'iframe comme une page : un document
+    // HTML image brut n'y est pas redimensionné, donc sur mobile on ne
+    // voyait que le coin haut-gauche de la photo en taille réelle.
+    const ext = String((name || file || '').split('.').pop() || '').toLowerCase();
+    const isImage = PV_IMG_EXT.includes(ext);
+
     // 🔔 Marquer "lu" quand la preview est réellement chargée (avec fallback)
-    if (frame && docId && file) {
+    if (frame && img && docId && file) {
       const url = file.startsWith('/') ? file : '/' + file;
 
       // Fallback au cas où l’event 'load' ne se déclenche pas (plugin PDF lent, etc.)
@@ -624,17 +644,30 @@ function showPreviewForRow(tr){
         tr.classList.add('is-read');
         tr.dataset.read = '1';
       }, 1500);
-
-      frame.addEventListener('load', () => {
+      const onLoaded = () => {
         clearTimeout(fallback);
         markViewed(docId);
         tr.classList.add('is-read');
         tr.dataset.read = '1';
-      }, { once:true });
+      };
 
-      // Important : poser le listener AVANT d'affecter le src
-      frame.src = url;
+      if (isImage) {
+        frame.classList.add('is-hidden');
+        frame.src = '';
+        img.classList.remove('is-hidden');
+        // Important : poser le listener AVANT d'affecter le src
+        img.addEventListener('load', onLoaded, { once:true });
+        img.src = url;
+      } else {
+        img.classList.add('is-hidden');
+        img.src = '';
+        frame.classList.remove('is-hidden');
+        frame.addEventListener('load', onLoaded, { once:true });
+        frame.src = url;
+      }
     } else if (frame) {
+      img?.classList.add('is-hidden');
+      frame.classList.remove('is-hidden');
       frame.src = file ? (file.startsWith('/') ? file : '/' + file) : '';
     }
 
@@ -675,15 +708,27 @@ function showPreviewForRow(tr){
         }, 'json');
       });
   }
-  function relanceOCR(id, file) {
-    Swal.fire({ title:"Relancer l'OCR ?", icon:'question', showCancelButton:true, confirmButtonText:'Oui' })
-      .then(r => {
-        if (!r.isConfirmed) return;
-        window.jQuery.post('relancer_ocr.php', { document_id:id, file_path:file }, (resp) => {
-          if (resp && resp.success) Swal.fire('Succès', 'OCR relancé.', 'success');
-          else Swal.fire('Erreur', "Échec relance OCR.", 'error');
-        }, 'json');
+  async function relanceOCR(id, file) {
+    const path = String(file || '');
+    const isImg = /\.(jpe?g|png|gif|bmp|webp|tiff?)$/i.test(path);
+    const fx = window.OcrFx?.open({ image: isImg ? '/' + path.replace(/^\/+/, '') : null, expectedSeconds: isImg ? 8 : 5 });
+    const minShow = new Promise(r => setTimeout(r, 2400));
+    try {
+      const r = await fetch('relancer_ocr.php', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ document_id: id })
       });
+      const j = await r.json().catch(() => null);
+      await minShow;
+      if (!j?.success) throw new Error(j?.error || `Le serveur a répondu ${r.status}`);
+      if (!fx) return Swal.fire('Succès', `OCR terminé (${j.chars} caractères).`, 'success');
+      const choice = await fx.success(j);
+      if (choice === 'view') window.location.href = `document.php?id=${encodeURIComponent(id)}#ocr`;
+    } catch (err) {
+      await minShow;
+      const msg = err instanceof Error ? err.message : String(err);
+      fx ? fx.error(msg) : Swal.fire('Erreur', msg, 'error');
+    }
   }
 
   // ---------- Upload (drag & drop + facture OCR) ----------

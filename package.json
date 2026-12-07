@@ -1,0 +1,24 @@
+{
+  "name": "html",
+  "version": "1.0.0",
+  "description": "Plateforme gratuite et open source pour gérer sa copropriété : documents, compteurs d'eau, comptabilité, appels de fonds, messagerie, AG, signature électronique.",
+  "main": "index.js",
+  "directories": {
+    "lib": "lib"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:css": "tailwindcss -i src/tailwind.css -o css/dashboard.css --minify",
+    "watch:css": "tailwindcss -i src/tailwind.css -o css/dashboard.css --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git@github-coprolib:titilito/coprolib.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
+  }
+}

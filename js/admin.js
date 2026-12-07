@@ -335,7 +335,7 @@ if (typeof window !== 'undefined' && typeof window.output === 'undefined') {
           <td>${escapeHtml(m.description||'')}</td>
           <td>${lastDate}</td>
           <td>${appts || '<span class="text-muted">—</span>'}</td>
-          <td>${m.photo_url ? `<a href="${escapeHtml(m.photo_url)}" target="_blank" class="text-decoration-none">
+          <td>${m.photo_url ? `<a href="#" class="text-decoration-none js-photo-view" data-photo-url="${escapeHtml(m.photo_url)}" data-photo-title="${escapeHtml(m.reference)}">
                 <i class="fa-regular fa-image me-1"></i>Voir
               </a>` : '<span class="text-muted">—</span>'}</td>
           <td class="text-end">
@@ -368,7 +368,7 @@ if (typeof window !== 'undefined' && typeof window.output === 'undefined') {
       const appts = (m.apartments||[]).map(a=>`<span class="badge bg-white border me-1 mb-1">${escapeHtml(a.name)}</span>`).join(' ');
       wrap.insertAdjacentHTML('beforeend', `
         <div class="meter-card" data-id="${m.id}" title="Double clic pour ajouter un relevé">
-          <div class="meter-photo">
+          <div class="meter-photo ${m.photo_url ? 'has-photo js-photo-view' : ''}" ${m.photo_url ? `data-photo-url="${escapeHtml(m.photo_url)}" data-photo-title="${escapeHtml(m.reference)}"` : ''}>
             ${m.photo_url ? `<img src="${escapeHtml(m.photo_url)}" alt="">`
                            : `<div class="no-photo"><i class="fa-regular fa-image"></i></div>`}
           </div>
@@ -526,12 +526,43 @@ if (typeof window !== 'undefined' && typeof window.output === 'undefined') {
     if (!a) return;
     if (url){
       a.classList.remove('d-none');
-      a.href = url;
+      a.dataset.photoUrl = url;
+      a.dataset.photoTitle = qs('#meterRef')?.value || '';
     } else {
       a.classList.add('d-none');
-      a.removeAttribute('href');
+      delete a.dataset.photoUrl;
     }
   }
+
+  let photoLightboxModal = null;
+  function openPhotoLightbox(url, title){
+    if (!url) return;
+    const modalEl = qs('#photoLightbox');
+    if (!modalEl) return;
+    const img = qs('#photoLightboxImg');
+    const spinner = qs('#photoLightboxSpinner');
+    const titleEl = qs('#photoLightboxTitle');
+    const dl = qs('#photoLightboxDownload');
+
+    img.classList.remove('is-loaded');
+    spinner?.classList.remove('d-none');
+    if (titleEl) titleEl.innerHTML = `<i class="fa-regular fa-image me-2"></i>${escapeHtml(title || '')}`;
+    if (dl) dl.href = url;
+
+    img.onload = ()=>{ img.classList.add('is-loaded'); spinner?.classList.add('d-none'); };
+    img.onerror = ()=>{ spinner?.classList.add('d-none'); };
+    img.src = url;
+
+    if (!photoLightboxModal) photoLightboxModal = new bootstrap.Modal(modalEl);
+    photoLightboxModal.show();
+  }
+
+  document.addEventListener('click', (e)=>{
+    const trigger = e.target.closest('.js-photo-view');
+    if (!trigger) return;
+    e.preventDefault();
+    openPhotoLightbox(trigger.dataset.photoUrl, trigger.dataset.photoTitle);
+  });
 
 
   document.addEventListener('click', async (e)=>{

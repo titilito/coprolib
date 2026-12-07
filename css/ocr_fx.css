@@ -1,0 +1,223 @@
+/* Animation de relance OCR (js/ocr_fx.js) — s'appuie sur css/tokens.css */
+html.ocrx-lock, html.ocrx-lock body{ overflow: hidden; }
+
+.ocrx{
+  --ok: #16a34a;
+  --err: var(--danger, #dc2626);
+  --beam: var(--brand, #2563eb);
+  position: fixed; inset: 0; z-index: 2000;
+  display: grid; place-items: center;
+  padding: 16px;
+  font-family: inherit; color: var(--ink);
+}
+.ocrx.is-ok{ --beam: var(--ok); }
+.ocrx.is-err{ --beam: var(--err); }
+
+.ocrx__backdrop{
+  position: absolute; inset: 0;
+  background: radial-gradient(1200px 700px at 50% 40%, rgba(10,14,22,.55), rgba(6,8,14,.78));
+  backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%);
+  opacity: 0; transition: opacity .3s ease;
+}
+.ocrx__confetti{ position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+.ocrx__card{
+  position: relative; z-index: 1;
+  width: min(420px, 100%);
+  padding: 22px 22px 18px;
+  border-radius: 24px;
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  box-shadow: 0 30px 90px -20px rgba(0,0,0,.55);
+  text-align: center;
+  opacity: 0; transform: translateY(18px) scale(.96);
+  transition: opacity .3s ease, transform .4s cubic-bezier(.2,.9,.25,1.15);
+}
+.ocrx.is-in .ocrx__backdrop{ opacity: 1; }
+.ocrx.is-in .ocrx__card{ opacity: 1; transform: none; }
+.ocrx.is-out .ocrx__backdrop{ opacity: 0; }
+.ocrx.is-out .ocrx__card{ opacity: 0; transform: translateY(10px) scale(.97); transition-duration: .25s; }
+.ocrx.is-err .ocrx__card{ animation: ocrx-shake .5s cubic-bezier(.36,.07,.19,.97); }
+
+/* ---- Scène : le document scanné ---- */
+.ocrx__stage{
+  position: relative;
+  height: 230px; margin: 4px auto 18px;
+  display: grid; place-items: center;
+}
+.ocrx__halo{
+  position: absolute; width: 230px; height: 230px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--beam) 30%, transparent), transparent 65%);
+  filter: blur(14px);
+  animation: ocrx-pulse 2.2s ease-in-out infinite;
+  transition: background .4s;
+}
+.ocrx__doc{
+  position: relative; overflow: hidden;
+  width: 156px; height: 210px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 16px 40px -12px rgba(0,0,0,.45);
+  transform: perspective(700px) rotateX(8deg);
+  animation: ocrx-float 3.2s ease-in-out infinite;
+  transition: box-shadow .4s, transform .5s;
+}
+.ocrx__doc img{ width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(.35) contrast(1.05); }
+.ocrx__paper{ position: absolute; inset: 0; padding: 22px 16px; display: flex; flex-direction: column; gap: 9px; }
+.ocrx__paper i{ display: block; height: 6px; border-radius: 3px; background: #dfe3ea; }
+.ocrx__paper i:nth-child(1){ width: 55%; height: 9px; background: #c9ced8; margin-bottom: 6px; }
+.ocrx__paper i:nth-child(3n){ width: 80%; }
+.ocrx__paper i:nth-child(4n){ width: 64%; }
+.ocrx__paper i:nth-child(7){ margin-top: 8px; }
+
+/* Quadrillage qui révèle l'analyse */
+.ocrx__grid{
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--beam) 16%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--beam) 16%, transparent) 1px, transparent 1px);
+  background-size: 14px 14px;
+  mask-image: linear-gradient(180deg, transparent, #000 40%, #000 60%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%, #000 60%, transparent);
+  mask-size: 100% 260%; -webkit-mask-size: 100% 260%;
+  animation: ocrx-gridscan 2s ease-in-out infinite alternate;
+}
+/* Faisceau laser */
+.ocrx__beam{
+  position: absolute; left: -10%; right: -10%; height: 46px; top: -46px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--beam) 28%, transparent) 70%, var(--beam) 96%, transparent);
+  box-shadow: 0 0 22px 2px color-mix(in srgb, var(--beam) 55%, transparent);
+  animation: ocrx-beam 2s ease-in-out infinite alternate;
+}
+.ocrx__beam::after{
+  content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px;
+  background: #fff; opacity: .85; filter: blur(.5px);
+}
+/* Cadres de mots détectés */
+.ocrx__boxes span{
+  position: absolute; border-radius: 3px;
+  border: 1.5px solid var(--beam);
+  background: color-mix(in srgb, var(--beam) 14%, transparent);
+  animation: ocrx-box 1.6s ease forwards;
+}
+/* Lettres qui s'envolent */
+.ocrx__glyphs{ position: absolute; inset: 0; pointer-events: none; }
+.ocrx__glyphs span{
+  position: absolute;
+  font: 700 16px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--beam);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--beam) 70%, transparent);
+  animation: ocrx-glyph 1.8s cubic-bezier(.2,.7,.3,1) forwards;
+}
+
+/* Badge final (coche / croix) */
+.ocrx__badge{
+  position: absolute; width: 84px; height: 84px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--panel);
+  box-shadow: 0 10px 30px -6px rgba(0,0,0,.35);
+  opacity: 0; transform: scale(.4);
+}
+.ocrx__badge svg{ position: absolute; width: 64px; height: 64px; display: none; }
+.ocrx__badge circle{ fill: none; stroke-width: 3; stroke-dasharray: 151; stroke-dashoffset: 151; }
+.ocrx__badge path{ fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 48; stroke-dashoffset: 48; }
+.ocrx__check{ stroke: var(--ok); }
+.ocrx__check circle, .ocrx__check path{ stroke: var(--ok); }
+.ocrx__cross circle, .ocrx__cross path{ stroke: var(--err); }
+
+.ocrx.is-final .ocrx__beam, .ocrx.is-final .ocrx__grid{ animation-play-state: paused; opacity: 0; transition: opacity .3s; }
+.ocrx.is-final .ocrx__doc{ animation: none; transform: perspective(700px) rotateX(0) scale(.92); filter: saturate(.8); }
+.ocrx.is-ok .ocrx__doc{ box-shadow: 0 0 0 2px var(--ok), 0 0 40px -4px color-mix(in srgb, var(--ok) 70%, transparent); }
+.ocrx.is-err .ocrx__doc{ box-shadow: 0 0 0 2px var(--err), 0 0 40px -4px color-mix(in srgb, var(--err) 60%, transparent); }
+.ocrx.is-final .ocrx__badge{ animation: ocrx-pop .55s cubic-bezier(.2,1.4,.4,1) .1s forwards; }
+.ocrx.is-ok .ocrx__check, .ocrx.is-err .ocrx__cross{ display: block; }
+.ocrx.is-final .ocrx__badge circle{ animation: ocrx-draw .6s ease .25s forwards; }
+.ocrx.is-final .ocrx__badge path{ animation: ocrx-draw .4s ease .65s forwards; }
+
+/* ---- Textes et progression ---- */
+.ocrx__title{ font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; }
+.ocrx__step{
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 22px; margin-top: 4px; color: var(--muted); font-size: 14px;
+}
+.ocrx__dot{ width: 8px; height: 8px; border-radius: 50%; background: var(--beam); box-shadow: 0 0 0 0 var(--beam); animation: ocrx-ping 1.4s ease-out infinite; flex: 0 0 auto; }
+.ocrx.is-final .ocrx__dot{ animation: none; }
+.ocrx__steptxt.is-in{ animation: ocrx-stepin .35s ease both; }
+
+.ocrx__bar{
+  position: relative; height: 6px; margin: 16px 0 6px; border-radius: 99px; overflow: hidden;
+  background: var(--tone);
+}
+.ocrx__bar span{
+  position: absolute; inset: 0; transform-origin: left; transform: scaleX(0);
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--beam) 70%, #fff), var(--beam));
+  transition: transform .25s linear, background .4s;
+}
+.ocrx__bar span::after{
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  background-size: 50% 100%; background-repeat: no-repeat;
+  animation: ocrx-sheen 1.2s linear infinite;
+}
+.ocrx.is-final .ocrx__bar span{ transition-duration: .5s; }
+.ocrx.is-final .ocrx__bar span::after{ display: none; }
+.ocrx__pct{ font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.ocrx__stats{
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px;
+  animation: ocrx-stepin .4s ease .15s both;
+}
+.ocrx__stats div{ padding: 10px 4px; border-radius: 14px; background: var(--tone); }
+.ocrx__stats b{ display: block; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ocrx__stats span{ font-size: 11.5px; color: var(--muted); }
+
+.ocrx__preview{
+  margin: 12px 0 0; padding: 10px 12px; max-height: 96px; overflow: hidden;
+  border-radius: 12px; background: var(--panel-2); border: 1px solid var(--stroke);
+  text-align: left; white-space: pre-wrap; word-break: break-word;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink);
+  animation: ocrx-stepin .4s ease .3s both;
+}
+.ocrx__preview::after{ content: "▍"; color: var(--ok); animation: ocrx-blink 1s steps(1) infinite; }
+
+.ocrx__actions{ display: flex; gap: 8px; margin-top: 16px; animation: ocrx-stepin .4s ease .4s both; }
+.ocrx__btn{
+  flex: 1; min-height: 46px; border-radius: 14px; border: 1px solid var(--stroke);
+  background: var(--panel); color: var(--ink); font: inherit; font-weight: 700; font-size: 15px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+  transition: transform .1s, filter .15s;
+}
+.ocrx__btn:active{ transform: scale(.97); }
+.ocrx__btn--primary{ background: var(--brand); border-color: var(--brand); color: var(--brand-ink, #fff); }
+.ocrx__btn--primary:hover{ filter: brightness(1.08); }
+.ocrx.is-err .ocrx__btn--ghost{ flex: 0 1 200px; margin: 0 auto; }
+
+/* ---- Keyframes ---- */
+@keyframes ocrx-beam{ from{ top: -46px; } to{ top: calc(100% - 4px); } }
+@keyframes ocrx-gridscan{ from{ mask-position: 0 100%; -webkit-mask-position: 0 100%; } to{ mask-position: 0 0; -webkit-mask-position: 0 0; } }
+@keyframes ocrx-float{ 0%,100%{ transform: perspective(700px) rotateX(8deg) translateY(0); } 50%{ transform: perspective(700px) rotateX(4deg) translateY(-6px); } }
+@keyframes ocrx-pulse{ 0%,100%{ transform: scale(.92); opacity: .75; } 50%{ transform: scale(1.06); opacity: 1; } }
+@keyframes ocrx-box{ 0%{ opacity: 0; transform: scale(1.3); } 20%{ opacity: 1; transform: scale(1); } 70%{ opacity: .9; } 100%{ opacity: 0; } }
+@keyframes ocrx-glyph{
+  0%{ opacity: 0; transform: translate(0,0) rotate(0) scale(.6); filter: blur(2px); }
+  15%{ opacity: 1; filter: blur(0); }
+  100%{ opacity: 0; transform: translate(var(--dx), -150px) rotate(var(--rot)) scale(1.1); filter: blur(1px); }
+}
+@keyframes ocrx-pop{ to{ opacity: 1; transform: scale(1); } }
+@keyframes ocrx-draw{ to{ stroke-dashoffset: 0; } }
+@keyframes ocrx-ping{ 0%{ box-shadow: 0 0 0 0 color-mix(in srgb, var(--beam) 60%, transparent); } 100%{ box-shadow: 0 0 0 10px transparent; } }
+@keyframes ocrx-stepin{ from{ opacity: 0; transform: translateY(6px); } to{ opacity: 1; transform: none; } }
+@keyframes ocrx-sheen{ from{ background-position: -50% 0; } to{ background-position: 150% 0; } }
+@keyframes ocrx-blink{ 50%{ opacity: 0; } }
+@keyframes ocrx-shake{ 10%,90%{ transform: translateX(-2px); } 20%,80%{ transform: translateX(4px); } 30%,50%,70%{ transform: translateX(-8px); } 40%,60%{ transform: translateX(8px); } }
+
+@media (max-width: 420px){
+  .ocrx__card{ padding: 18px 16px 14px; border-radius: 22px; }
+  .ocrx__stage{ height: 200px; }
+  .ocrx__doc{ width: 136px; height: 182px; }
+}
+@media (prefers-reduced-motion: reduce){
+  .ocrx__beam, .ocrx__grid, .ocrx__halo, .ocrx__doc, .ocrx__dot, .ocrx__bar span::after{ animation: none !important; }
+  .ocrx__beam{ top: 45%; }
+}

@@ -1,8 +1,13 @@
 <?php
-// api/water_readings_save.php — enregistre des relevés de compteurs (admin)
+// api/water_readings_save.php — enregistre des relevés de compteurs
+// Admin : tous les compteurs. Utilisateur standard : uniquement les compteurs
+// rattachés à son (ses) appartement(s).
 require_once __DIR__.'/_bootstrap.php';
-must_admin($conn);
+must_auth($conn);
 check_csrf();
+
+$userId  = (int)$_SESSION['user_id'];
+$isAdmin = (($_SESSION['user_right'] ?? 'user') === 'admin');
 
 $raw = file_get_contents('php://input');
 $data = json_decode($raw, true);
@@ -15,6 +20,25 @@ $readings = $data['readings'] ?? [];
 if (is_string($readings)) $readings = json_decode($readings, true);
 if (!is_array($readings) || empty($readings)) {
   json(['success'=>false,'message'=>'Aucun relevé fourni.']);
+}
+
+// Un utilisateur non-admin ne peut déclarer que les compteurs de son appartement.
+$allowedMeterIds = null;
+if (!$isAdmin) {
+  $allowedMeterIds = [];
+  $stmtAllowed = $conn->prepare("
+    SELECT awm.water_meter_id
+    FROM user_apartment ua
+    JOIN apartment_water_meter awm ON awm.apartment_id = ua.apartment_id
+    WHERE ua.user_id = ?
+  ");
+  $stmtAllowed->bind_param('i', $userId);
+  $stmtAllowed->execute();
+  $resAllowed = $stmtAllowed->get_result();
+  while ($row = $resAllowed->fetch_assoc()) {
+    $allowedMeterIds[(int)$row['water_meter_id']] = true;
+  }
+  $stmtAllowed->close();
 }
 
 $stmtLast = $conn->prepare("SELECT meter_value, reading_date FROM water_consumption WHERE water_meter_id = ? ORDER BY reading_date DESC LIMIT 1");
@@ -34,6 +58,11 @@ foreach ($readings as $r) {
   $val = $r['meter_value'] ?? null;
   if ($mid <= 0 || $val === null || !is_numeric($val)) {
     $errors[] = "Relevé invalide pour le compteur $mid";
+    continue;
+  }
+
+  if ($allowedMeterIds !== null && !isset($allowedMeterIds[$mid])) {
+    $errors[] = "Compteur $mid non autorisé pour cet utilisateur";
     continue;
   }
   $val = (float)$val;

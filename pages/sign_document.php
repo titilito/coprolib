@@ -1,10 +1,10 @@
 <?php
 require_once __DIR__.'/../db.php';
-include(__DIR__.'/../header.php');
-session_start();
+if (session_status() === PHP_SESSION_NONE) session_start();
+if (empty($_SESSION['user_id'])) { header('Location: login.php'); exit; }
 
 $documentId = isset($_GET['document_id']) ? intval($_GET['document_id']) : 0;
-$userId = $_SESSION['user_id'];
+$userId = (int)$_SESSION['user_id'];
 
 if ($documentId == 0) {
     die("Document non spécifié.");
@@ -16,261 +16,138 @@ $query = "
     FROM document_signatures ds
     JOIN documents d ON ds.document_id = d.id
     JOIN user_apartment ua ON ds.apartment_id = ua.apartment_id
-    WHERE ds.document_id = ? AND ua.user_id = ? AND ds.signed_at IS NULL
+    WHERE ds.document_id = ? AND ua.user_id = ? AND ds.signed_at IS NULL AND d.is_deleted = 0
+    LIMIT 1
 ";
 $stmt = $conn->prepare($query);
 $stmt->bind_param("ii", $documentId, $userId);
 $stmt->execute();
-$result = $stmt->get_result();
-$document = $result->fetch_assoc();
+$document = $stmt->get_result()->fetch_assoc();
+$stmt->close();
 
 if (!$document) {
     die("Vous n'avez pas de signature requise pour ce document.");
 }
 
-$documentPath = "/" . $document['server_file_name'];
+// Nom du signataire (pré-remplit la signature manuscrite)
+$stmt = $conn->prepare("SELECT first_name, last_name, username FROM users WHERE id = ?");
+$stmt->bind_param("i", $userId);
+$stmt->execute();
+$user = $stmt->get_result()->fetch_assoc() ?: [];
+$stmt->close();
+$signerName = trim(($user['first_name'] ?? '').' '.($user['last_name'] ?? '')) ?: ($user['username'] ?? '');
 
+// Le PDF est réécrit à chaque signature : la version dans l'URL évite d'afficher une copie en cache.
+$pdfAbs = __DIR__.'/../'.ltrim($document['server_file_name'], '/');
+$BOOT = [
+    'docId'      => $documentId,
+    'pdfUrl'     => '/'.ltrim($document['server_file_name'], '/').'?v='.(@filemtime($pdfAbs) ?: time()),
+    'signerName' => $signerName,
+    'embed'      => !empty($_GET['embed']),
+    'closeUrl'   => 'document.php?id='.$documentId,
+];
 ?>
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Signature électronique</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0"></script>
-    <style>
-        body {
-            background-color: #f8f9fa;
-            text-align: center;
-        }
-
-        .pdf-wrapper {
-            position: relative;  /* inchangé */
-            width: 80%;         /* inchangé */
-            margin: 0 auto;     /* inchangé */
-            height: 80vh;       /* ajouté */
-        }
-
-        #pdf-container {
-            position: relative;
-            width: 100%;
-            height: 100%;       /* modifié */
-            margin: 0;
-            padding: 0;
-            border: none;
-            background: white;
-            overflow: auto;
-        }
-
-        #pdf-canvas, #signature-pad {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-        }
-        .controls {
-            margin-top: 15px;
-        }
-
-        .btn-clear, .btn-save {
-            margin: 5px;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Signature — <?= htmlspecialchars($document['original_file_name']) ?></title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400&family=Dancing+Script:wght@400&family=Great+Vibes&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/sign_document.css?v=<?= @filemtime(__DIR__.'/../css/sign_document.css') ?: time() ?>">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js" defer></script>
 </head>
-<body>
+<!-- Écran de signature autonome (sans header du site) : plein écran, embarqué ou non dans une modale -->
+<body class="sd-body">
 
-    <h2>Signature du document</h2>
-    <p>Document: <b><?= htmlspecialchars($document['original_file_name']) ?></b></p>
+<main class="sd">
+    <div class="sd-toolbar">
+        <div class="sd-title" title="<?= htmlspecialchars($document['original_file_name']) ?>">
+            <i class="fa-regular fa-file-pdf"></i>
+            <span><?= htmlspecialchars($document['original_file_name']) ?></span>
+        </div>
 
-    <div class="pdf-wrapper">
-        <div id="pdf-container">
-            <canvas id="pdf-canvas"></canvas>
-            <canvas id="signature-pad"></canvas>
+        <div class="sd-group" aria-label="Pages">
+            <button type="button" class="sd-btn" id="sd-prev" title="Page précédente"><i class="fa-solid fa-chevron-up"></i></button>
+            <span class="sd-label"><span id="sd-page-cur">1</span> / <span id="sd-page-total">–</span></span>
+            <button type="button" class="sd-btn" id="sd-next" title="Page suivante"><i class="fa-solid fa-chevron-down"></i></button>
+        </div>
+
+        <div class="sd-group" aria-label="Zoom">
+            <button type="button" class="sd-btn" id="sd-zoom-out" title="Dézoomer"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+            <span class="sd-label sd-label--zoom" id="sd-zoom-val">100%</span>
+            <button type="button" class="sd-btn" id="sd-zoom-in" title="Zoomer"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+            <button type="button" class="sd-btn" id="sd-zoom-fit" title="Ajuster à la largeur"><i class="fa-solid fa-arrows-left-right-to-line"></i></button>
+        </div>
+
+        <div class="sd-group sd-group--actions">
+            <button type="button" class="sd-btn" id="sd-close" title="Fermer"><i class="fa-solid fa-xmark"></i><span>Fermer</span></button>
+            <button type="button" class="sd-btn sd-btn--ghost" id="sd-create"><i class="fa-solid fa-signature"></i><span>Créer ma signature</span></button>
+            <button type="button" class="sd-btn sd-btn--ghost d-none" id="sd-here" title="Amener la signature sur la page affichée"><i class="fa-solid fa-location-crosshairs"></i><span>Placer ici</span></button>
+            <button type="button" class="sd-btn sd-btn--primary" id="sd-submit" disabled><i class="fa-solid fa-check"></i><span>Valider</span></button>
         </div>
     </div>
 
-    <div class="controls">
-        <button class="btn btn-primary" id="prev-page">⬅️ Page précédente</button>
-        <span id="page-info"></span>
-        <button class="btn btn-primary" id="next-page">Page suivante ➡️</button>
-        <button class="btn btn-danger btn-clear">❌ Effacer</button>
-        <button class="btn btn-success btn-save">✅ Valider</button>
+    <div class="sd-hint" id="sd-hint">Créez votre signature, puis placez-la sur le document.</div>
+
+    <div class="sd-viewer" id="sd-viewer">
+        <div class="sd-pages" id="sd-pages">
+            <div class="sd-loading" id="sd-loading"><i class="fa-solid fa-spinner fa-spin"></i> Chargement du document…</div>
+        </div>
     </div>
-    <script>
-    // ✅ Récupérer l'ID du document depuis PHP
-    let documentId = <?= json_encode($documentId) ?>;
+</main>
 
-    let pdfUrl = "<?= $documentPath ?>";
-    let pdfDoc = null, pageNum = 1;
-    const pdfCanvas = document.getElementById("pdf-canvas");
-    const signatureCanvas = document.getElementById("signature-pad");
-    let pdfCtx = pdfCanvas.getContext("2d");
+<!-- Création de la signature -->
+<div class="modal fade" id="sd-modal" tabindex="-1" aria-labelledby="sd-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="sd-modal-title">Ma signature</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <div class="sd-tabs" role="tablist">
+                    <button type="button" class="sd-tab is-active" data-mode="type" role="tab"><i class="fa-solid fa-font"></i> Écrire</button>
+                    <button type="button" class="sd-tab" data-mode="draw" role="tab"><i class="fa-solid fa-pen-nib"></i> Dessiner</button>
+                </div>
 
-    const signatureOptions = {
-        minWidth: 1,
-        maxWidth: 3,
-        penColor: "black",
-        throttle: 0, // Ajouter ceci pour plus de précision
-        velocityFilterWeight: 0.2 // Ajouter ceci pour un meilleur rendu
-    };
-    let signaturePad = new SignaturePad(signatureCanvas, signatureOptions);
+                <div class="sd-panel is-active" data-panel="type">
+                    <label class="form-label small text-muted" for="sd-name">Nom affiché</label>
+                    <input type="text" class="form-control mb-3" id="sd-name" maxlength="80" autocomplete="name">
+                    <div class="sd-fonts" id="sd-fonts">
+                        <label class="sd-font"><input type="radio" name="sd-font" value="Dancing Script"><span style="font-family:'Dancing Script'"></span></label>
+                        <label class="sd-font"><input type="radio" name="sd-font" value="Great Vibes" checked><span style="font-family:'Great Vibes'"></span></label>
+                        <label class="sd-font"><input type="radio" name="sd-font" value="Caveat"><span style="font-family:'Caveat'"></span></label>
+                    </div>
+                </div>
 
-    function fitCanvases(viewport) {
-        let ratio = Math.max(window.devicePixelRatio || 1, 1);
-        const width = viewport.width;
-        const height = viewport.height;
+                <div class="sd-panel" data-panel="draw">
+                    <div class="sd-padbox">
+                        <canvas id="sd-pad"></canvas>
+                        <div class="sd-padline"></div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span class="small text-muted">Signez dans le cadre avec la souris, le doigt ou un stylet.</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="sd-pad-clear"><i class="fa-solid fa-eraser"></i> Effacer</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary" id="sd-use"><i class="fa-solid fa-check"></i> Utiliser cette signature</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-        pdfCanvas.width = width * ratio;
-        pdfCanvas.height = height * ratio;
-        pdfCanvas.style.width = width + "px";
-        pdfCanvas.style.height = height + "px";
-        pdfCtx = pdfCanvas.getContext("2d");
-        pdfCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-        signatureCanvas.width = width * ratio;
-        signatureCanvas.height = height * ratio;
-        signatureCanvas.style.width = width + "px";
-        signatureCanvas.style.height = height + "px";
-        const sigCtx = signatureCanvas.getContext("2d");
-        sigCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-        signaturePad = new SignaturePad(signatureCanvas, signatureOptions);
-    }
-
-    function renderPage(num) {
-        pdfDoc.getPage(num).then(function(page) {
-            let container = document.getElementById("pdf-container");
-            let containerWidth = container.clientWidth;
-            
-            let viewport = page.getViewport({ scale: containerWidth / page.getViewport({ scale: 1 }).width });
-
-            fitCanvases(viewport);
-            signaturePad.clear();
-
-            let renderContext = { canvasContext: pdfCtx, viewport: viewport };
-            page.render(renderContext).promise.then(() => {
-                signaturePad.clear();
-            });
-            
-            document.getElementById("page-info").innerText = `Page ${num} / ${pdfDoc.numPages}`;
-        });
-    }
-
-    pdfjsLib.getDocument(pdfUrl).promise.then(function(pdf) {
-        pdfDoc = pdf;
-        renderPage(pageNum);
-    });
-
-    window.addEventListener("resize", () => {
-        if (pdfDoc) {
-            renderPage(pageNum);
-        }
-    });
-
-    // Navigation entre les pages
-    document.getElementById("prev-page").addEventListener("click", function() {
-        if (pageNum > 1) {
-            signaturePad.clear();
-            pageNum--;
-            renderPage(pageNum);
-        }
-    });
-
-    document.getElementById("next-page").addEventListener("click", function() {
-        if (pageNum < pdfDoc.numPages) {
-            signaturePad.clear();
-            pageNum++;
-            renderPage(pageNum);
-        }
-    });
-
-    // Effacer la signature
-    document.querySelector(".btn-clear").addEventListener("click", function() {
-        signaturePad.clear();
-    });
-
-    document.querySelector(".btn-save").addEventListener("click", function() {
-        if (signaturePad.isEmpty()) {
-            Swal.fire("Erreur", "Veuillez signer avant de valider.", "error");
-            return;
-        }
-
-        Swal.fire({
-            title: "Signature en cours...",
-            text: "Veuillez patienter pendant que votre signature est appliquée au document.",
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            didOpen: () => { Swal.showLoading(); }
-        });
-
-        // Récupération du conteneur PDF
-        let container = document.getElementById("pdf-container");
-        let containerRect = container.getBoundingClientRect();
-        let signatureRect = signatureCanvas.getBoundingClientRect();
-        
-        // Calcul des coordonnées relatives par rapport au conteneur
-        let leftValue = signatureRect.left - containerRect.left;
-        let topValue  = signatureRect.top - containerRect.top;
-
-        console.log("Container rect:", containerRect);
-        console.log("Signature rect:", signatureRect);
-        console.log("leftValue:", leftValue, "topValue:", topValue);
-        console.log("canvasWidth:", container.clientWidth);
-
-        
-        // Récupération de la largeur et hauteur réelles de la signature (en pixels)
-        let desiredWidth  = signatureRect.width;
-        let desiredHeight = signatureRect.height;
-        
-        // Récupérer la largeur du conteneur pour la conversion en unités PDF
-        let canvasWidth = container.clientWidth;
-        
-        // Préparation des données à envoyer
-        let formData = new FormData();
-        formData.append("document_id", documentId);
-        formData.append("page_number", pageNum);
-        formData.append("signature", signaturePad.toDataURL());
-        formData.append("left", leftValue);
-        formData.append("top", topValue);
-        formData.append("width", desiredWidth);
-        formData.append("height", desiredHeight);
-        formData.append("canvas_width", canvasWidth); // Important pour la conversion côté PHP
-
-        fetch("save_signature.php", {
-            method: "POST",
-            body: formData
-        })
-        .then(response => response.text())
-        .then(text => {
-            console.log("Réponse brute:", text);
-            try {
-                let data = JSON.parse(text);
-                if (data.success) {
-                    Swal.fire({
-                        title: "✅ Signature enregistrée",
-                        text: "Votre signature a été ajoutée au document.",
-                        icon: "success"
-                    }).then(() => {
-                        window.location.href = "index.php";
-                    });
-                } else {
-                    Swal.fire("Erreur", data.error, "error");
-                }
-            } catch (error) {
-                console.error("Erreur JSON:", error);
-                Swal.fire("Erreur", "Problème technique. Vérifiez la console.", "error");
-            }
-        });
-    });
-
-</script>
-
+<script id="sd-boot" type="application/json"><?= json_encode($BOOT, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
+<script type="module" src="js/sign_document.js?v=<?= @filemtime(__DIR__.'/../js/sign_document.js') ?: time() ?>"></script>
 
 </body>
-
-<?php   
-include(__DIR__.'/../footer.php');
-?>
 </html>

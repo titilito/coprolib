@@ -1,14 +1,16 @@
 
 <?php
 require_once __DIR__.'/../db.php';
-session_start();
+if (session_status() === PHP_SESSION_NONE) session_start();
 
 $userId = $_SESSION['user_id'] ?? 0;
+$isAdmin = ($_SESSION['user_right'] ?? '') === 'admin';
 $documentId = isset($_POST['document_id']) ? (int)$_POST['document_id'] : 0;
-$selectedApartments = $_POST['signataires'] ?? [];
+$selectedApartments = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['signataires'] ?? [])))));
 $shouldRedirect = !empty($_POST['redirect']);
 
-$wantsJson = !$shouldRedirect;
+// Un appel fetch() demande du JSON : on ne doit jamais lui renvoyer une redirection HTML.
+$wantsJson = !$shouldRedirect || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 
 if ($wantsJson) {
     header('Content-Type: application/json; charset=utf-8');
@@ -41,12 +43,17 @@ $respond = static function(array $payload, bool $asJson, ?int $redirectDocId = n
     exit;
 };
 
-if ($documentId <= 0 || empty($selectedApartments) || $userId <= 0) {
+if ($userId <= 0 || !$isAdmin) {
+    if ($wantsJson) http_response_code(403);
+    $respond(['success' => false, 'error' => 'Accès refusé.'], $wantsJson, null);
+}
+
+if ($documentId <= 0 || empty($selectedApartments)) {
     error_log('process_signature invalid data: doc=' . $documentId . ' user=' . $userId . ' apartments=' . json_encode($selectedApartments));
     $respond(['success' => false, 'error' => 'Données invalides.'], $wantsJson, null);
 }
 
-$stmt = $conn->prepare('SELECT original_file_name, server_file_name, file_type, user_id FROM documents WHERE id = ?');
+$stmt = $conn->prepare('SELECT original_file_name, server_file_name, file_type, user_id FROM documents WHERE id = ? AND is_deleted = 0');
 if (!$stmt) {
     $respond(['success' => false, 'error' => 'Requête invalide.'], $wantsJson, null);
 }
@@ -65,9 +72,12 @@ $originalAbs  = __DIR__ . '/../' . $originalPath;
 if (!is_file($originalAbs)) {
     $respond(['success' => false, 'error' => 'Fichier source introuvable.'], $wantsJson, null);
 }
+if (strtolower(pathinfo($originalAbs, PATHINFO_EXTENSION)) !== 'pdf') {
+    $respond(['success' => false, 'error' => 'Seuls les documents PDF peuvent être signés.'], $wantsJson, null);
+}
 
-$originalFileName = basename($document['server_file_name']);
-$signedFileName   = 'signed_' . $originalFileName;
+// Nom unique : deux configurations du même document ne doivent pas partager (et écraser) le même fichier.
+$signedFileName   = 'signed_' . uniqid('', true) . '.pdf';
 $signedPath       = 'documents/' . $signedFileName;
 $signedAbs        = __DIR__ . '/../' . $signedPath;
 

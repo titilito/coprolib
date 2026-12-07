@@ -16,9 +16,9 @@ if (!$apiKey || $apiKey === 'REPLACE_WITH_YOUR_API_KEY') {
     json_fail(500, "Clé PRIM_API_KEY manquante dans .env. Demandez une clé gratuite sur prim.iledefrance-mobilites.fr.");
 }
 
-$url = 'https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia/coverage/idfm/places'
+$url = 'https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia/places'
      . '?q=' . urlencode($q)
-     . '&type[]=stop_point'
+     . '&type[]=stop_area'
      . '&count=10';
 
 $ch = curl_init($url);
@@ -42,12 +42,13 @@ if ($status >= 400) {
 $data  = json_decode((string)$body, true);
 $items = [];
 foreach (($data['places'] ?? []) as $place) {
-    if (($place['embedded_type'] ?? '') !== 'stop_point') continue;
+    if (($place['embedded_type'] ?? '') !== 'stop_area') continue;
     $navitiaId = $place['id'] ?? '';
     // Les identifiants SIRI (temps réel) sont dérivés du suffixe numérique de l'id Navitia IDFM.
     if (!preg_match('/:(\d+)$/', $navitiaId, $m)) continue;
+    // Le temps réel est publié par zone d'arrêt (indispensable pour les RER)
     $items[] = [
-        'id'   => 'STIF:StopPoint:Q:' . $m[1] . ':',
+        'id'   => 'STIF:StopArea:SP:' . $m[1] . ':',
         'name' => $place['name'] ?? $navitiaId,
     ];
 }

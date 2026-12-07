@@ -256,11 +256,11 @@
 
       state.className = `water-banner ${need ? 'danger' : 'ok'}`;
       state.innerHTML = need
-        ? `<i class="fa-regular fa-triangle-exclamation"></i><strong>Relevés à faire</strong><span>Dernier relevé global : ${last}</span>`
+        ? `<i class="fa-solid fa-triangle-exclamation"></i><strong>Relevés à faire</strong><span>Dernier relevé global : ${last}</span>`
         : `<i class="fa-regular fa-circle-check"></i><strong>Relevés à jour</strong><span>Dernier relevé global : ${last}</span>`;
 
       if (!items.length) {
-        host.innerHTML = `<div class="empty-state small"><i class="fa-regular fa-droplet"></i><div>Aucun compteur trouvé</div></div>`;
+        host.innerHTML = `<div class="empty-state small"><i class="fa-solid fa-droplet"></i><div>Aucun compteur trouvé</div></div>`;
         return;
       }
 
@@ -292,7 +292,7 @@
       });
     }).fail(() => {
       state.className = 'water-banner danger';
-      state.innerHTML = '<i class="fa-regular fa-triangle-exclamation"></i><strong>Erreur</strong><span>Impossible de charger les relevés.</span>';
+      state.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><strong>Erreur</strong><span>Impossible de charger les relevés.</span>';
       host.innerHTML = '';
     });
   }
@@ -412,7 +412,7 @@
         body.classList.add('empty');
         body.innerHTML = `
           <div class="empty-state">
-            <i class="fa-regular fa-inbox"></i>
+            <i class="fa-solid fa-inbox"></i>
             <div>Aucune facture chargée pour cette période</div>
             <small class="muted">Continue, tu pourras revenir plus tard.</small>
           </div>`;
@@ -498,7 +498,7 @@
       body.classList.add('empty');
       body.innerHTML = `
         <div class="empty-state">
-          <i class="fa-regular fa-inbox"></i>
+          <i class="fa-solid fa-inbox"></i>
           <div>Erreur de chargement</div>
           <small class="muted">Réessaie plus tard.</small>
         </div>`;
@@ -851,7 +851,7 @@
     </div>`;
 
     if ((CALL_PREVIEW.warnings || []).length) {
-      html += `<div class="ap-prev-warn"><i class="fa-regular fa-triangle-exclamation"></i> ${escapeHtml(CALL_PREVIEW.warnings.join(' • '))}</div>`;
+      html += `<div class="ap-prev-warn"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(CALL_PREVIEW.warnings.join(' • '))}</div>`;
     }
 
     card.innerHTML = html;

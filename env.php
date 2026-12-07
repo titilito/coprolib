@@ -33,3 +33,11 @@ if (!defined('COPRO_POSTAL_CODE'))  define('COPRO_POSTAL_CODE', getenv('COPRO_PO
 if (!defined('COPRO_CITY'))         define('COPRO_CITY', getenv('COPRO_CITY') ?: '');
 if (!defined('COPRO_EMAIL'))        define('COPRO_EMAIL', getenv('COPRO_EMAIL') ?: '');
 if (!defined('COPRO_CONTACT_EMAIL')) define('COPRO_CONTACT_EMAIL', getenv('COPRO_CONTACT_EMAIL') ?: '');
+
+// Accès Enedis (via myelectricaldata.fr) pour le widget conso électrique des parties communes.
+if (!defined('ENEDIS_PRM'))              define('ENEDIS_PRM', getenv('ENEDIS_PRM') ?: '');
+if (!defined('MYELECTRICALDATA_TOKEN'))  define('MYELECTRICALDATA_TOKEN', getenv('MYELECTRICALDATA_TOKEN') ?: '');
+
+// Accès Eau Île-de-France (via pyeauidf) pour le relevé officiel du compteur général.
+if (!defined('EAUIDF_EMAIL'))    define('EAUIDF_EMAIL', getenv('EAUIDF_EMAIL') ?: '');
+if (!defined('EAUIDF_PASSWORD')) define('EAUIDF_PASSWORD', getenv('EAUIDF_PASSWORD') ?: '');

@@ -12,6 +12,7 @@ vendor/
 venv/
 __pycache__/
 node_modules/
+package-lock.json
 
 # Données réelles de copropriétaires / fichiers uploadés
 documents/
@@ -34,3 +35,6 @@ debug_send_message.txt
 /test.php
 /test_fpdi.php
 /test_permissions.php
+
+# Intermédiaires TLS complétés automatiquement (scripts/tls_aia.py)
+api/_cache/eauidf_ca_chain.pem

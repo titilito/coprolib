@@ -33,6 +33,9 @@
       window.flatpickr(fltFrom, { dateFormat:'Y-m-d', altInput:true, altFormat:'j M Y', locale:'fr' });
       window.flatpickr(fltTo,   { dateFormat:'Y-m-d', altInput:true, altFormat:'j M Y', locale:'fr' });
     }
+    // Lien direct depuis la recherche globale : bank.php?q=…
+    const q0 = new URLSearchParams(location.search).get('q');
+    if (q0 && fltQ) fltQ.value = q0;
     initTable();
     loadSummary();
   });
@@ -106,7 +109,7 @@
           }
         },
         { data:'balance', className:'text-end', render:(v)=> `${fmt(v)} €` },
-        { data:'doc_id', render:(v)=> v ? `<a class="btn btn-xs btn-outline-secondary" href="document.php?id=${v}" title="Pièce jointe"><i class="fa-regular fa-paperclip"></i></a>` : '—' }
+        { data:'doc_id', render:(v)=> v ? `<a class="btn btn-xs btn-outline-secondary" href="document.php?id=${v}" title="Pièce jointe"><i class="fa-solid fa-paperclip"></i></a>` : '—' }
       ],
       data: [], // rempli après fetch
       createdRow: (row, data)=>{

@@ -1,0 +1,57 @@
+/* =========================================================
+ * Design tokens partagés (header, footer, dashboard)
+ * Chargé une seule fois par header.php (site-wide).
+ *
+ * Direction : sobre, neutre, un seul accent bleu discret.
+ * Pas de dégradés, pas d'effets "glow" — surtout pas en dark mode.
+ * ========================================================= */
+:root{
+  --bg: #f6f6f7;
+  --panel: #ffffff;
+  --panel-2: #fafafa;
+  --ink: #18181b;
+  --muted: #71717a;
+  --muted-2: #a1a1aa;
+  --brand: #2563eb;       /* accent bleu sobre, utilisé avec parcimonie */
+  --brand-ink: #ffffff;
+  --danger: #dc2626;
+  --stroke: #e4e4e7;
+  --tone: rgba(24,24,27,.045);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 1px 0 rgba(0,0,0,.03);
+  --shadow-lg: 0 2px 4px rgba(0,0,0,.04), 0 10px 28px -10px rgba(0,0,0,.14);
+  --topbar-h: 60px;
+}
+
+body[data-theme="dark"]{
+  --bg: #0a0a0b;
+  --panel: #17171a;
+  --panel-2: #1c1c1f;
+  --ink: #f4f4f5;
+  --muted: #a1a1aa;
+  --muted-2: #71717a;
+  --brand: #4f8dfb;
+  --brand-ink: #08101f;
+  --danger: #f87171;
+  --stroke: rgba(255,255,255,.09);
+  --tone: rgba(255,255,255,.05);
+  --shadow: 0 1px 0 rgba(255,255,255,.03), 0 1px 3px rgba(0,0,0,.4);
+  --shadow-lg: 0 1px 0 rgba(255,255,255,.03), 0 16px 36px -12px rgba(0,0,0,.6);
+}
+
+body{
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection{ background: var(--brand); color:#fff; }
+
+*:focus-visible{
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

@@ -1,32 +1,35 @@
-<?php // footer.php (rooter bas de page, non-sticky) ?>
-    <footer class="site-footer border-top bg-body-tertiary">
-      <div class="container py-3 d-flex flex-wrap align-items-center gap-3 justify-content-between">
-        <div class="d-flex align-items-center gap-3 flex-wrap">
-          <a href="/" class="d-inline-flex align-items-center text-decoration-none link-body-emphasis">
-            <i class="fa-solid fa-building-shield me-2"></i>
-            <span class="fw-semibold">Copro <?= htmlspecialchars(COPRO_NAME) ?></span>
-          </a>
-          <span class="vr d-none d-md-inline"></span>
-
-          <p class="small text-muted mb-0">© <?= date('Y') ?> — Tous droits réservés.</p>
-
-          <span class="vr d-none d-md-inline"></span>
-
-          <span class="small text-muted" id="liveClock" aria-live="polite">--:--</span>
-
-          <span id="netStatus" class="status-dot" title="Statut réseau" aria-label="Statut réseau"></span>
-
+<?php // footer.php (footer moderne, non-sticky) ?>
+    <footer class="app-footer">
+      <div class="app-footer-inner">
+        <div class="af-brand">
+          <span class="af-brand-ico"><i class="fa-solid fa-building-shield"></i></span>
+          <div>
+            <div class="af-brand-name">Copro <?= htmlspecialchars(COPRO_NAME) ?></div>
+            <div class="af-brand-sub">Espace copropriétaires</div>
+          </div>
         </div>
 
-        <ul class="nav small">
-          <li class="nav-item"><a class="nav-link link-secondary px-2" href="/about.php">À propos</a></li>
-          <li class="nav-item"><a class="nav-link link-secondary px-2" href="/privacy.php">Confidentialité</a></li>
-          <li class="nav-item"><a class="nav-link link-secondary px-2" href="/terms.php">Mentions légales</a></li>
-          <li class="nav-item"><a class="nav-link link-secondary px-2" href="/contact.php">Contact</a></li>
-        </ul>
+        <nav class="af-links" aria-label="Liens de pied de page">
+          <a href="/about.php">À propos</a>
+          <a href="/privacy.php">Confidentialité</a>
+          <a href="/terms.php">Mentions légales</a>
+          <a href="/contact.php">Contact</a>
+        </nav>
+
+        <div class="af-status">
+          <span class="af-clock" id="liveClock" aria-live="polite">--:--</span>
+          <span class="af-dot-wrap" title="Statut réseau">
+            <span id="netStatus" class="status-dot" aria-label="Statut réseau"></span>
+            <span class="af-dot-label">Statut réseau</span>
+          </span>
+        </div>
       </div>
 
-      <button class="btn btn-primary to-top" id="toTopBtn" aria-label="Remonter">
+      <div class="app-footer-bottom">
+        <span>© <?= date('Y') ?> <?= htmlspecialchars(COPRO_NAME) ?> — Tous droits réservés.</span>
+      </div>
+
+      <button class="to-top" id="toTopBtn" aria-label="Remonter en haut de page">
         <i class="fa-solid fa-arrow-up"></i>
       </button>
     </footer>
@@ -35,20 +38,72 @@
     <style>
       html, body { height: 100%; }
       body { display: flex; flex-direction: column; }
-      .site-footer { margin-top: auto; position: relative; }
-      .site-footer .to-top{
-        position: absolute; right: 1rem; bottom: 1rem;
-        border-radius: 999px; width: 42px; height: 42px; padding:0;
-        display:grid; place-items:center;
-        box-shadow: 0 .4rem 1rem rgba(0,0,0,.12);
+
+      .app-footer{
+        margin-top: auto;
+        position: relative;
+        border-top: 1px solid var(--stroke, rgba(15,24,38,.10));
+        background: var(--panel, #fff);
       }
+      .app-footer-inner{
+        max-width: 1600px; margin: 0 auto;
+        padding: 28px 20px 18px;
+        display: flex; flex-wrap: wrap; align-items: center;
+        justify-content: space-between; gap: 20px;
+      }
+      .af-brand{ display: flex; align-items: center; gap: 12px; }
+      .af-brand-ico{
+        width: 40px; height: 40px; border-radius: 12px;
+        display: grid; place-items: center; flex: 0 0 auto;
+        color: var(--bg, #f6f6f7); font-size: 1rem;
+        background: var(--ink, #18181b);
+      }
+      .af-brand-name{ font-weight: 800; color: var(--ink, #0f1826); font-size: .95rem; }
+      .af-brand-sub{ font-size: .78rem; color: var(--muted, #5b6a7a); }
+
+      .af-links{ display: flex; flex-wrap: wrap; gap: 4px 4px; }
+      .af-links a{
+        padding: 8px 12px; border-radius: 999px;
+        color: var(--muted, #5b6a7a); text-decoration: none; font-size: .82rem; font-weight: 600;
+      }
+      .af-links a:hover{ background: var(--tone, rgba(15,24,38,.04)); color: var(--ink, #0f1826); }
+
+      .af-status{ display: flex; align-items: center; gap: 14px; }
+      .af-clock{ font-size: .8rem; color: var(--muted, #5b6a7a); font-variant-numeric: tabular-nums; }
+      .af-dot-wrap{ display: inline-flex; align-items: center; gap: 6px; }
+      .af-dot-label{ font-size: .78rem; color: var(--muted, #5b6a7a); }
+
+      .app-footer-bottom{
+        border-top: 1px solid var(--stroke, rgba(15,24,38,.10));
+        padding: 12px 20px;
+        text-align: center;
+        font-size: .76rem;
+        color: var(--muted, #5b6a7a);
+      }
+
+      .to-top{
+        position: absolute; right: 20px; top: -22px;
+        width: 44px; height: 44px; padding: 0;
+        border: 1px solid var(--stroke, #e4e4e7);
+        border-radius: 999px;
+        display: grid; place-items: center;
+        color: var(--bg, #f6f6f7);
+        background: var(--ink, #18181b);
+      }
+      .to-top:hover{ filter: brightness(1.15); }
+
       .status-dot{
-        width: .75rem; height: .75rem; border-radius: 50%;
-        display:inline-block; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bs-body-color) 20%, transparent);
+        width: .7rem; height: .7rem; border-radius: 50%;
+        display:inline-block; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink, #0f1826) 15%, transparent);
         background: #aaa; position: relative;
       }
-      .status-dot.online { background: #28a745; box-shadow: 0 0 .6rem rgba(40,167,69,.4); }
-      .status-dot.offline{ background: #dc3545; box-shadow: 0 0 .6rem rgba(220,53,69,.35); }
+      .status-dot.online { background: #22c55e; box-shadow: 0 0 .6rem rgba(34,197,94,.4); }
+      .status-dot.offline{ background: #ef4444; box-shadow: 0 0 .6rem rgba(239,68,68,.35); }
+
+      @media (max-width: 640px){
+        .app-footer-inner{ justify-content: center; text-align: center; }
+        .to-top{ right: 16px; }
+      }
     </style>
 
     <!-- Scripts (ordre propre, defer) -->

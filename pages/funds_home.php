@@ -94,7 +94,7 @@ $CSRF = $_SESSION['csrf_token'];
           </div>
         </div>
         <div class="actions">
-          <button id="btnCreate" class="btn primary"><i class="fa-regular fa-circle-plus"></i> Créer l’appel</button>
+          <button id="btnCreate" class="btn primary"><i class="fa-solid fa-circle-plus"></i> Créer l’appel</button>
         </div>
         <div id="c_msg" class="msg"></div>
       </div>
@@ -112,7 +112,7 @@ $CSRF = $_SESSION['csrf_token'];
         <div class="meta" id="d_meta">—</div>
       </div>
       <button id="d_close" class="icon-btn" aria-label="Fermer">
-        <i class="fa-regular fa-xmark"></i>
+        <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
 

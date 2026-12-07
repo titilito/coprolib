@@ -40,7 +40,7 @@ function e($s){ return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE,
   <section class="card-ios bank-hero">
     <div class="bank-hero-left">
       <div class="bh-line">
-        <h3 class="mb-0"><i class="fa-regular fa-building-columns me-2"></i>Compte bancaire</h3>
+        <h3 class="mb-0"><i class="fa-solid fa-building-columns me-2"></i>Compte bancaire</h3>
         <span class="badge text-bg-light ms-2" id="bhStatus">—</span>
       </div>
       <div class="bh-amount">
@@ -61,10 +61,10 @@ function e($s){ return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE,
       </div>
       <div class="d-flex gap-2">
         <button class="btn btn-sm btn-outline-secondary" id="bnkDeclare">
-          <i class="fa-regular fa-scale-balanced me-1"></i> Déclarer solde réel
+          <i class="fa-solid fa-scale-balanced me-1"></i> Déclarer solde réel
         </button>
         <button class="btn btn-sm btn-outline-secondary" id="bnkExport">
-          <i class="fa-regular fa-file-csv me-1"></i> Export CSV
+          <i class="fa-solid fa-file-csv me-1"></i> Export CSV
         </button>
       </div>
     </div>
@@ -73,7 +73,7 @@ function e($s){ return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE,
   <!-- Filtres + tableau -->
   <section class="bank-grid">
     <aside class="bank-filters card-ios">
-      <div class="card-hd"><h3><i class="fa-regular fa-sliders me-2"></i>Filtres</h3></div>
+      <div class="card-hd"><h3><i class="fa-solid fa-sliders me-2"></i>Filtres</h3></div>
       <div class="card-bd vstack gap-3">
         <div>
           <label class="form-label small mb-1">Période</label>
@@ -113,21 +113,21 @@ function e($s){ return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE,
         </div>
 
         <div class="d-grid">
-          <button class="btn btn-primary btn-sm" id="btnApply"><i class="fa-regular fa-filter me-1"></i>Appliquer</button>
-          <button class="btn btn-light btn-sm mt-1" id="btnReset"><i class="fa-regular fa-rotate-left me-1"></i>Réinitialiser</button>
+          <button class="btn btn-primary btn-sm" id="btnApply"><i class="fa-solid fa-filter me-1"></i>Appliquer</button>
+          <button class="btn btn-light btn-sm mt-1" id="btnReset"><i class="fa-solid fa-rotate-left me-1"></i>Réinitialiser</button>
         </div>
       </div>
     </aside>
 
     <section class="bank-table card-ios">
       <div class="card-hd d-flex align-items-center justify-content-between">
-        <h3 class="mb-0"><i class="fa-regular fa-list"></i> Opérations</h3>
+        <h3 class="mb-0"><i class="fa-solid fa-list"></i> Opérations</h3>
         <div class="d-flex align-items-center gap-2">
             <button class="btn btn-sm btn-primary" id="btnAddTx">
             <i class="fa-regular fa-plus me-1"></i> Ajouter
             </button>
             <button class="btn btn-sm btn-outline-secondary" id="btnRefresh">
-            <i class="fa-regular fa-rotate"></i>
+            <i class="fa-solid fa-rotate"></i>
             </button>
         </div>
         </div>
@@ -191,7 +191,7 @@ function e($s){ return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE,
             <div class="input-group">
                 <input type="number" class="form-control" id="txDocId" name="doc_id" placeholder="ex: 104">
                 <a class="btn btn-outline-secondary" target="_blank" id="txDocLink" href="#" style="display:none">
-                <i class="fa-regular fa-link"></i> Ouvrir
+                <i class="fa-solid fa-link"></i> Ouvrir
                 </a>
             </div>
             <div class="form-text">Le lien ira vers <code>document.php?id=ID</code>.</div>
@@ -235,7 +235,7 @@ function e($s){ return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE,
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js" defer></script>
 
 <!-- App -->
-<script src="js/bank.js?v=1" defer></script>
+<script src="js/bank.js?v=<?= @filemtime(__DIR__ . '/../js/bank.js') ?: 1 ?>" defer></script>
 <?php include __DIR__.'/../footer.php'; ?>
 </body>
 </html>
